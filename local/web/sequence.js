@@ -16,18 +16,14 @@
       $('page-title').textContent = 'Modifier la séquence';
       $('back').href = '/?sequence='+id;
     }
-    const [existing, draft, catalog, curriculum] = await Promise.all([
+    const [existing, draft, catalog] = await Promise.all([
       id ? U.api('/api/curriculum/sequences/'+id) : {},
       V24.readDraft(key),
       U.api('/api/themes'),
-      id ? U.api('/api/curriculum') : {lessons:[]}
     ]);
     const recover = draft && query.get('draft')===key;
     const initial = recover ? draft : existing;
     const {themes} = catalog;
-    const state = U.sequenceState(curriculum.lessons.filter(l => l.sequence_id === id));
-    $('status').value = state;
-    $('status').dataset.state = state;
     for (const field of fields) if (initial[field] !== undefined) $(field).value = initial[field];
     for (const theme of themes) selector.append(U.el('option',theme.name,{value:theme.id}));
     const preferred = initial.theme_id || (!id && !recover ? query.get('theme') : '');

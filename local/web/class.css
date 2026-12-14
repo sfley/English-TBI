@@ -264,3 +264,6 @@ body.projection #app-navigation{display:none!important}
  #projection-bar #title{font-size:12px}
  .instruction-slide .button-line{flex-wrap:wrap;justify-content:center}
 }
+#tools-toggle{position:fixed;right:10px;bottom:80px;z-index:5;opacity:.85}
+.projection.folded :is(#projection-bar,#step-bar,#step-progress){display:none}
+.projection.folded #tools-toggle{bottom:8px}

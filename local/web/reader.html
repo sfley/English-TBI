@@ -1,0 +1,19 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Fiche PDF</title>
+<style>
+html,body{height:100%;margin:0}body#reader{display:flex;flex-direction:column;background:#e6ebf2;font:16px system-ui;color:#172948}
+#reader nav{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:6px;padding:5px;background:white}
+#reader button{font:600 16px system-ui;background:#f1f5fa;color:#173552;border:1px solid #cdd8e4;border-radius:9px;min-width:44px;min-height:42px;padding:6px 12px;cursor:pointer}
+#reader button:disabled{opacity:.42}#reader button[aria-pressed=true]{background:#106657;color:white}
+#view{flex:1;min-height:0;overflow:auto;display:flex}
+#paper{position:relative;margin:auto;flex:none;box-shadow:0 2px 9px #16305233}
+#paper canvas{display:block;max-width:none}
+#paper.drawing{touch-action:none;cursor:crosshair}
+#reader .mask{position:absolute;background:#243955;color:white;min-width:0;min-height:0;padding:0;overflow:hidden;border:1px solid #fff9;border-radius:3px}
+</style></head>
+<body id="reader"><nav>
+<button id="prev" aria-label="Page précédente">‹</button><span id="num" aria-live="polite"></span><button id="next" aria-label="Page suivante">›</button>
+<button id="less" aria-label="Réduire">−</button><button id="fit">Ajuster</button><button id="more" aria-label="Agrandir">+</button>
+<button id="rotate" aria-label="Rotation de 90 degrés">↻</button>
+<button id="mask" aria-pressed="false">Masquer</button><button id="clear" hidden>Tout révéler</button>
+</nav><div id="view"><div id="paper">Ouverture du PDF…</div></div>
+<script type="module" src="/reader.js"></script></body></html>

@@ -2,7 +2,8 @@
 document.addEventListener('DOMContentLoaded', async () => {
   const { $, el, api, link, icon, compact, detailHeader, categories, section, usage, describe, quantity } = ThemeUI;
   const query = new URLSearchParams(location.search);
-  const tab = ['video','song','prep','other','usage','selection'].includes(query.get('tab')) ? query.get('tab') : 'all';
+  const requested=query.get('tab');
+  const tab=['song','video'].includes(requested)?'media':['media','prep','other','usage','selection'].includes(requested)?requested:'all';
   const form = $('resource-form');
   const dialog = $('resource-dialog');
   let theme, catalog, editing, favorites = false, busy = false;
@@ -19,7 +20,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   function references(used, target) {
     function lessonLink(l) {
       const row = link(l.title,'/lesson.html?id='+l.id,'Clock3','th-lesson');
-      row.append(el('small',l.duration+' min · '+l.status),icon('ChevronRight'));
+      row.append(el('small',l.duration+' min'),icon('ChevronRight'));
       return row;
     }
     for (const s of used.sequences) {
@@ -49,7 +50,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     editing = item;
     form.reset();
     $('modal-title').textContent = item ? 'Modifier la ressource' : 'Ajouter une ressource';
-    $('kind').value = item ? (item.kind === 'game' ? 'game' : section(item)) : tab === 'all' ? 'other' : tab;
+    $('kind').value = item?.kind || (tab==='media' ? 'video' : tab==='all' ? 'other' : tab);
     $('mode').value = $('kind').value === 'prep' ? 'file' : 'link';
     $('title').value = item?.title || '';
     $('notes').value = item?.notes || '';
@@ -89,7 +90,25 @@ document.addEventListener('DOMContentLoaded', async () => {
         const mode = $('mode').value;
         let data = $('url').value.trim(), ext = '';
         if (mode === 'file') {
-          const file = $('file').files[0];
+          const files=Array.from($('file').files);
+          if(files.length>1){
+            const errors=[];
+            for(const [i,f] of files.entries()){
+              $('resource-status').textContent='Import '+(i+1)+' / '+files.length;
+              try{
+                const ext=f.name.split('.').pop().toLowerCase();
+                const kind={mp3:'song',ogg:'song',mp4:'video',webm:'video',pdf:'prep'}[ext];
+                if(!kind||!f.size||f.size>64*1024*1024)throw Error('Format ou taille incorrecte');
+                const params=new URLSearchParams({...values,mode,kind,ext,title:f.name.replace(/\.[^.]*$/,'').slice(0,120)});
+                result=await api('/api/resource?'+params,await f.arrayBuffer(),'application/octet-stream');
+                theme.resources=result.resources;
+              }catch(e){errors.push(f.name+' — '+e.message)}
+            }
+            dialog.close(); favorites=false;render();
+            message((files.length-errors.length)+' fichier(s) importé(s) dans les rubriques correspondantes. '+errors.join(' · '),!!errors.length);
+            return;
+          }
+          const file = files[0];
           if (!file || !file.size || file.size > 64*1024*1024) throw Error('Choisissez un fichier non vide de 64 Mo maximum.');
           ext = file.name.split('.').pop().toLowerCase();
           data = await file.arrayBuffer();
@@ -157,7 +176,35 @@ document.addEventListener('DOMContentLoaded', async () => {
     open.rel = 'noopener noreferrer';
     const del = compact('Retirer du thème',()=>remove(item,used),'Trash2');
     del.classList.add('th-danger');
-    actions.append(open,fav,compact('Modifier la ressource',()=>showForm(item),'Pencil'),del);
+    if(item.local){
+      if(/\.pdf$/i.test(item.url)){
+        open.textContent='Aperçu PDF';
+        open.href='/reader.html?pdf='+encodeURIComponent(item.url);
+      }
+      if(theme.missing?.includes(item.url))caption.append(el('strong','Fichier introuvable','th-missing'));
+    }
+    const transfer=compact('Copier ou déplacer',async()=>{
+      const others=(await api('/api/themes')).themes.filter(t=>t.id!==theme.id);
+      if(!others.length)return message('Créez un autre thème pour transférer ce support.');
+      const d=el('dialog',null,'transfer'),sel=el('select');
+      for(const t of others)sel.append(new Option(t.name,t.id));
+      d.append(el('h2',item.title),sel);
+      for(const [action,label] of [['copy','Copier'],['move','Déplacer'],['cancel','Annuler']]){
+        const btn=el('button',label);
+        btn.onclick=async()=>{
+          if(action==='cancel')return d.close();
+          if(busy)return;
+          busy=true;
+          try{
+            theme.resources=(await api('/api/resource-action',{theme:theme.id,action,url:item.url,target:sel.value})).resources;
+            render();message('Ressource '+(action==='copy'?'copiée':'déplacée')+' vers '+sel.selectedOptions[0].textContent+'.');
+          }catch(e){message(e.message,true)}finally{busy=false;d.close()}
+        };
+        d.append(btn);
+      }
+      d.onclose=()=>d.remove(); document.body.append(d);d.showModal();
+    },'Copy');
+    actions.append(open,transfer,fav,compact('Modifier la ressource',()=>showForm(item),'Pencil'),del);
     row.append(info,actions);
     box.append(row);
     if (item.local && /\.(mp3|mp4|ogg|webm)$/i.test(item.url)) {

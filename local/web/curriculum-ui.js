@@ -2,13 +2,6 @@
 
 window.CurriculumUI = {
   api:V24.api,
-  sequenceState(lessons) {
-    if (!lessons.length) return 'À préparer';
-    if (lessons.every(l => l.status === 'Réalisée')) return 'Réalisée';
-    if (lessons.some(l => l.status === 'À préparer')) return 'À préparer';
-    if (lessons.some(l => l.status !== 'Prête')) return 'En cours';
-    return 'Prête';
-  },
   el(tag,text,attrs={}) {
     const node = document.createElement(tag);
     if (text !== null && text !== undefined) node.textContent = text;

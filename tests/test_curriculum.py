@@ -138,7 +138,7 @@ class CurriculumTests(unittest.TestCase):
         data = self.c.save('lessons', {**self.payload(2),'duration':99,'sequence_id':seq['id'],
                                        'objective':'Écouter','instructions':'Listen','steps':steps})
         lesson = self.c.detail(data['id'])
-        self.assertEqual(lesson['status'], 'Prête')
+        self.assertNotIn('status', lesson)
         self.assertEqual(lesson['duration'], 20)
         self.assertEqual(lesson['sequence']['theme_id'], self.theme['id'])
         self.assertEqual([s['title'] for s in lesson['steps']], [s['title'] for s in steps])
@@ -151,7 +151,7 @@ class CurriculumTests(unittest.TestCase):
                  {'type':'timer','title':'Think','minutes':2},
                  {'type':'writing','title':'Write','minutes':3}]
         lesson = self.c.save('lessons', {'title':'Simon','objective':'Écouter','instructions':'Listen','steps':steps})
-        self.assertEqual(lesson['status'], 'Prête')
+        self.assertNotIn('status', lesson)
         self.assertEqual(lesson['duration'], 9)
         self.assertEqual(self.c.detail(lesson['id'])['cards'], [])
         self.assertEqual(self.c.detail(self.c.duplicate(lesson['id'])['id'])['steps'], steps)
@@ -181,8 +181,8 @@ class CurriculumTests(unittest.TestCase):
                  {'type':'oral','title':'Repeat','minutes':5}]
         data = self.c.save('lessons', {**self.payload(2),'steps':steps})
         ident = data['id']
-        self.assertEqual(data['status'], 'À préparer')
-        self.assertEqual(self.c.progress(ident, 0)['status'], 'En cours')
+        self.assertNotIn('status', data)
+        self.assertEqual(self.c.progress(ident, 0)['progress'], 0)
         self.assertEqual(self.c.listing()['lessons'][0]['progress'], 0)
         self.c.progress(ident, 1)
         edited = self.c.save('lessons', {**self.payload(2),'id':ident,'steps':steps,'notes':'Test'})
@@ -193,8 +193,8 @@ class CurriculumTests(unittest.TestCase):
         self.assertEqual(self.c.detail(ident)['progress'], 1)
         finished = self.c.progress(ident, 1, True)
         self.assertIsNone(finished['progress'])
-        self.assertEqual(finished['status'], 'Réalisée')
-        self.assertEqual(self.c.progress(ident, None)['status'], 'À préparer')
+        self.assertNotIn('status', finished)
+        self.assertEqual(self.c.progress(ident, None)['progress'], None)
         self.assertEqual(len(self.c.detail(ident)['cards']), 2)
 
     def test_duplicate_sequence_keeps_snapshots_and_resets_progress(self):

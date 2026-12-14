@@ -29,7 +29,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   const snapshots = new Map(); // Images encore disponibles dans la séance si une carte disparaît du thème.
   let existing, catalog, themes, steps, active, selectedTab = 'sources';
   let dirty = false, saving = false, revision = 0, pending, dragging, restored;
-  let completed = false, legacy = false, cardsChosen = false;
+  let legacy = false, cardsChosen = false;
   const count = () => [...picks.values()].reduce((n, cards) => n + cards.size, 0);
   const duration = () => steps.reduce((n, s) => n + Number(s.minutes), 0);
   const sequence = () => catalog.sequences.find(s => s.id === $('sequence').value);
@@ -111,16 +111,9 @@ document.addEventListener('DOMContentLoaded', async () => {
     $('position-box').hidden = !$('sequence').value;
     $('back').href = sequence() ? '/?sequence=' + sequence().id : '/';
     const issue = reasonToBlock();
-    const missing = [];
-    if (!$('objective').value.trim()) missing.push('objectif');
-    if (!$('instructions').value.trim()) missing.push('consigne');
-    const running = Number.isInteger(existing.progress) && stepOrderUnchanged();
-    const state = completed ? 'Réalisée' : running ? 'En cours' : issue || missing.length ? 'À préparer' : 'Prête';
-    $('progress').textContent = state;
-    $('progress').dataset.status = state;
     $('guidance').classList.toggle('error', Boolean(issue && dirty));
-    $('guidance').textContent = issue || (missing.length ? 'À compléter — ' + missing.join(' et ') :
-      label(steps.length,'étape') + ' · ' + total + ' min · ' + label(n,'carte'));
+    $('guidance').textContent = issue ||
+      label(steps.length,'étape') + ' · ' + total + ' min · ' + label(n,'carte');
     const online = new Set([...steps.map(s => s.resource), ...shared()].filter(r => r && !r.local).map(r => r.url));
     $('web-hint').hidden = !online.size;
     $('web-hint').textContent = 'Internet nécessaire pour ' + label(online.size, 'ressource') + '.';
@@ -139,7 +132,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       id, title:$('title').value, objective:$('objective').value, instructions:$('instructions').value,
       sequence_id:$('sequence').value || null, position:Number($('position').value),
       duration:duration(), sources:sources(), resources:[...resources.values()], steps,
-      status:$('progress').dataset.status, notes:$('notes').value, refresh:$('refresh').checked
+      notes:$('notes').value, refresh:$('refresh').checked
     };
   }
   async function saveDraft() {
@@ -197,7 +190,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       dirty = false;
       saving = false;
       if (destination) {
-        location.assign('/' + destination + '.html?lesson=' + result.id + (destination === 'print' ? '&kind=plan' : ''));
+        location.assign('/' + destination + '.html?lesson=' + result.id + (destination === 'print' ? '&kind=all' : ''));
       } else location.assign(result.sequence_id ? '/?sequence=' + result.sequence_id : '/');
     } catch (error) {
       saving = false;
@@ -528,7 +521,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     for (const b of document.querySelectorAll('#library-tabs button')) b.onclick = () => showTab(b.dataset.tab);
     for (const b of document.querySelectorAll('[data-extra]')) {
       const type = b.dataset.extra;
-      b.onclick = () => appendStep({type,title:labels[type],minutes:5});
+      b.onclick = () => appendStep({type,title:b.dataset.name || labels[type],minutes:5});
     }
     $('choose').onclick = drawCards;
     $('all').onclick = () => { selectAll(); changeCards(); };
@@ -572,7 +565,6 @@ document.addEventListener('DOMContentLoaded', async () => {
       $('position').value = catalog.lessons.filter(l => l.sequence_id === sequence().id).length + 1;
     }
     $('refresh').checked = lesson.refresh !== false;
-    completed = existing.status === 'Réalisée';
     legacy = Boolean(id && !restored && !existing.steps?.length);
     if (lesson.title) document.title = lesson.title + ' · English TBI';
 
@@ -612,6 +604,5 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
   } catch (e) {
     alertUser(e.message);
-    $('progress').textContent = 'Ouverture impossible';
   }
 });

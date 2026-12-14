@@ -84,3 +84,8 @@ input[type=checkbox],input[type=radio]{accent-color:var(--accent)}
  .play-toolbar>a{margin-left:0}
 }
 @media print{#app-navigation{display:none!important}body,html{background:white;color:black}}
+dialog.transfer{border:0;border-radius:18px;padding:24px;color:#213554;max-width:min(86vw,440px)}
+dialog.transfer::backdrop{background:#11223f66}
+dialog.transfer select{display:block;width:100%;padding:12px;margin:18px 0}
+dialog.transfer button{padding:10px 14px;border:0;border-radius:9px;margin:3px;background:#edf2ff;color:#243f94;cursor:pointer}
+.th-missing{color:#ae380d;display:block}

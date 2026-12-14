@@ -138,10 +138,12 @@ document.addEventListener('DOMContentLoaded', async () => {
       remove.classList.add('th-danger');
       const controls = el('div',null,'th-flash-actions');
       controls.append(play,replace,gen,upload,remove);
-      const pending = el('small','Son à préparer','th-missing');
+      const pending = el('small','Son manquant','th-missing');
       function updateSound() {
         play.disabled = !soundReady(card);
         pending.hidden = !!soundReady(card);
+        const missing=model.cards.filter(c=>!soundReady(c)).length;
+        $('card-count').textContent=quantity(model.cards.length,'flashcard')+(missing?' · '+missing+' sans son':'');
       }
       word.oninput = () => { card.label = word.value; dirty(); updateSound(); };
       word.onchange = () => {

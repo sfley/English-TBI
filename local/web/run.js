@@ -258,7 +258,7 @@ document.addEventListener('DOMContentLoaded',async () => {
     outline(resources);
     index=Number.isInteger(lesson.progress)?Math.max(0,Math.min(lesson.progress,steps.length-1)):0;
     showStep();
-    if(lesson.status!=='Réalisée') saveProgress();
+    saveProgress();
     $('previous').onclick=()=>go(index-1);
     $('next').onclick=()=>go(index+1);
     document.addEventListener('keydown',e=>{
@@ -269,4 +269,18 @@ document.addEventListener('DOMContentLoaded',async () => {
     window.addEventListener('pagehide',stop);
     window.addEventListener('pageshow',e=>{if(e.persisted) location.reload();});
   } catch(e) { $('current').textContent='Séance indisponible';message(e.message); }
+});
+
+document.addEventListener('DOMContentLoaded',()=>{
+ const toggle=document.createElement('button');
+ toggle.id='tools-toggle';
+ document.body.append(toggle);
+ function fold(value){
+   document.body.classList.toggle('folded',value);
+   toggle.textContent=value?'Afficher les commandes':'Masquer les commandes';
+   toggle.hidden=!document.fullscreenElement;
+ }
+ toggle.onclick=()=>fold(!document.body.classList.contains('folded'));
+ document.addEventListener('fullscreenchange',()=>fold(!!document.fullscreenElement));
+ fold(false);
 });

@@ -66,7 +66,7 @@
       <label id="mode-row">Source<select id="mode"><option value="link">Lien Internet</option><option value="file">Fichier local</option></select></label>
     </div>
     <label id="url-row">Adresse<input id="url" type="url" placeholder="https://…" required></label>
-    <label id="file-row" hidden>Fichier (64 Mo maximum)<input id="file" type="file" accept=".mp3,.mp4,.webm,.ogg,.pdf" required></label>
+    <label id="file-row" hidden>Fichiers (64 Mo par fichier)<input id="file" multiple type="file" accept=".mp3,.mp4,.webm,.ogg,.pdf" required></label>
     <label>Source ou notes facultatives<textarea id="notes" maxlength="2000" rows="2"></textarea></label>
     <p id="resource-status" class="error" role="status"></p>
     <div class="th-actions"><button class="primary" id="submit-resource">Enregistrer</button><button type="button" id="cancel">Annuler</button></div>

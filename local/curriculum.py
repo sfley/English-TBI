@@ -35,23 +35,14 @@ class Curriculum:
         return self.root/kind/(ident+'.json')
 
     @staticmethod
-    def readiness(kind, data):
-        if kind != 'lessons':
-            return data
-        data.setdefault('progress', None)
-        if data.get('status') == 'Réalisée':
-            data['progress'] = None
-        elif data['progress'] is not None:
-            data['status'] = 'En cours'
-        else:
-            complete = all(str(data.get(k) or '').strip() for k in ('title', 'objective', 'instructions'))
-            count = data.get('card_count', 0)
-            valid = 2 <= count <= 60 or (count == 0 and not cards_required(data.get('steps')))
-            data['status'] = 'Prête' if complete and valid and 1 <= data.get('duration', 0) <= 180 else 'À préparer'
+    def normalize(kind, data):
+        data.pop('status', None)
+        if kind == 'lessons':
+            data.setdefault('progress', None)
         return data
 
     def get(self,kind,ident):
-        return self.readiness(kind,json.loads(self.path(kind,ident).read_text(encoding='utf-8')))
+        return self.normalize(kind,json.loads(self.path(kind,ident).read_text(encoding='utf-8')))
 
     def listing(self):
         result={'sequences':[],'lessons':[],'warnings':[]}
@@ -61,7 +52,7 @@ class Curriculum:
                     value=json.loads(file.read_text(encoding='utf-8'))
                     if not isinstance(value,dict) or not isinstance(value.get('title'),str) or not isinstance(value.get('position'),int):
                         raise ValueError('Métadonnées invalides.')
-                    result[kind].append(self.readiness(kind,value))
+                    result[kind].append(self.normalize(kind,value))
                 except (OSError,ValueError,TypeError,KeyError):result['warnings'].append(file.name+' : fichier illisible, conservé.')
         for kind in ['sequences','lessons']:
             result[kind].sort(key=lambda x:(x.get('position',0),x.get('title','').casefold()))
@@ -153,8 +144,8 @@ class Curriculum:
         if not isinstance(done, bool):
             raise ValueError('Confirmation de fin invalide.')
         lesson['progress'] = None if done else index
-        lesson['status'] = 'Réalisée' if done else 'À préparer'
-        self.readiness('lessons', lesson)
+
+        self.normalize('lessons', lesson)
         self.atomic_files({self.path('lessons', ident): encoded(lesson)})
         return lesson
 
@@ -162,12 +153,9 @@ class Curriculum:
         ident=payload.get('id') or uuid.uuid4().hex
         target=self.path(kind,ident)
         old=self.get(kind,ident) if target.exists() else None
-        status=payload.get('status',old['status'] if old else 'À préparer')
-        if status not in ['À préparer','Prête','Réalisée'] and not (kind == 'lessons' and status == 'En cours'):
-            raise ValueError('État invalide.')
         position=payload.get('position',0)
         if not isinstance(position,int) or not 0<=position<=999:raise ValueError('Ordre invalide.')
-        data={'id':ident,'title':self.string(payload,'title',120,True),'status':status,
+        data={'id':ident,'title':self.string(payload,'title',120,True),
               'position':position,'objective':self.string(payload,'objective'),
               'notes':self.string(payload,'notes',10000),'resources':self.resources(payload.get('resources',[]))}
         updates={}
@@ -230,7 +218,7 @@ class Curriculum:
                 updates[snapshot]=pack
                 data['card_count']=len(cards)
                 data['snapshot_sources']=[c['label'] for c in cards]
-        self.readiness(kind,data)
+        self.normalize(kind,data)
         updates[target]=encoded(data)
         self.atomic_files(updates,remove=remove)
         return data
@@ -382,21 +370,23 @@ class Curriculum:
 
     def copy_lesson(self, lesson, updates, sequence_id=None):
         new = uuid.uuid4().hex
-        copy = dict(lesson, id=new, progress=None, status='À préparer')
+        copy = dict(lesson, id=new, progress=None)
         if sequence_id:
             copy['sequence_id'] = sequence_id
         else:
             copy.update(title=self.copy_title(lesson['title']), position=min(999, lesson['position'] + 1))
-        self.readiness('lessons', copy)
+        self.normalize('lessons', copy)
         updates[self.path('lessons', new)] = encoded(copy)
         if lesson['card_count']:
             src = self.root/'snapshots'/(lesson['id']+'.zip')
             updates[self.root/'snapshots'/(new+'.zip')] = src.read_bytes()
         return copy
 
-    def duplicate(self, ident):
+    def duplicate(self, ident, target=None):
         updates = {}
-        copy = self.copy_lesson(self.get('lessons', ident), updates)
+        if target:
+            self.get('sequences',target)
+        copy = self.copy_lesson(self.get('lessons', ident), updates, target)
         self.atomic_files(updates)
         return copy
 
@@ -406,7 +396,7 @@ class Curriculum:
         if listing['warnings']:
             raise ValueError('Une préparation est illisible. Corrigez-la avant de dupliquer la séquence.')
         new = uuid.uuid4().hex
-        copy = dict(sequence, id=new, title=self.copy_title(sequence['title']), status='À préparer',
+        copy = dict(sequence, id=new, title=self.copy_title(sequence['title']),
                     position=min(999, sequence['position'] + 1))
         updates = {self.path('sequences', new): encoded(copy)}
         for lesson in listing['lessons']:

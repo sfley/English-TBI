@@ -5,7 +5,7 @@ document.addEventListener('DOMContentLoaded',()=>{
  const page=isGame||['/class.html','/run.html'].includes(path)?'play':
   ['/themes.html','/session.html'].includes(path)?'themes':path==='/print.html'?'print':path==='/settings.html'?'settings':'prepare';
  document.documentElement.dataset.section=page;
- if(path==='/run.html')return;
+ if(path==='/reader.html'||path==='/run.html')return;
  const lessonId=query.get('lesson')||(path==='/lesson.html'?query.get('id'):null);
  const lesson=lessonId?{id:lessonId}:null;
  const nav=document.createElement('header');

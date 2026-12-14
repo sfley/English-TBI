@@ -114,3 +114,4 @@ body{margin:0}
   #preview .sheet:last-child{break-after:auto}
   #preview *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 }
+#preview .print-pdf{width:100%;height:100%;object-fit:contain;min-height:0}#preview .sheet.attachment{padding:5mm}

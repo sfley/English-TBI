@@ -56,7 +56,23 @@
     const panel = el('div', null, {class:'prep-popup'});
     if (sequence) panel.append(iconLink('Modifier la séquence', '/sequence.html?id='+item.id, 'Pencil'));
     const duplicate = action('Dupliquer', 'Copy', async () => {
-      const copy = await U.api('/api/curriculum/duplicate', {kind, id:item.id});
+      let target;
+      if (!sequence) {
+        const choices=(await U.api('/api/curriculum')).sequences.filter(s=>s.id!==item.sequence_id);
+        if(choices.length){
+          const dialog=el('dialog',null,{class:'transfer'});
+          const select=el('select',null,{'aria-label':'Séquence de destination'});
+          select.append(new Option('Même emplacement',''));
+          for(const s of choices)select.append(new Option(s.title,s.id));
+          dialog.append(el('h2','Dupliquer la séance'),select,action('Annuler','X',()=>dialog.close()),action('Dupliquer','Copy',()=>dialog.close('ok')));
+          document.body.append(dialog);
+          const closed=new Promise(resolve=>dialog.onclose=resolve);
+          dialog.showModal();await closed;dialog.remove();
+          if(dialog.returnValue!=='ok')return;
+          target=select.value;
+        }
+      }
+      const copy = await U.api('/api/curriculum/duplicate', {kind, id:item.id,target});
       location.href = '/'+name+'.html?id='+copy.id;
     }, 'Dupliquer '+item.title);
     const remove = action('Supprimer', 'Trash2', async () => {
@@ -137,8 +153,7 @@
       const row = el('article', null, {class:'lesson-card'});
       const info = el('div', null, {class:'prep-info'});
       const index = group.indexOf(lesson);
-      const resume = Number.isInteger(lesson.progress) && lesson.status !== 'Réalisée';
-      const status = resume ? 'En cours' : lesson.status;
+      const resume = Number.isInteger(lesson.progress);
       const meta = [lesson.duration+' min', lesson.card_count+' cartes'];
       const resourceCount = new Set([...(seq?.resources || []), ...lesson.resources].map(r => r.url)).size;
       if (resourceCount) meta.push(resourceCount+' ressource'+(resourceCount>1 ? 's' : ''));
@@ -147,9 +162,8 @@
       const links = el('div', null, {class:'prep-actions'});
       const edit = iconLink('Modifier','/lesson.html?id='+lesson.id,'Pencil');
       const run = iconLink(resume ? 'Reprendre' : 'Lancer','/run.html?lesson='+lesson.id,'Play');
-      if (status === 'À préparer') edit.classList.add('subtle');
-      else run.classList.add('primary');
-      const extra = [iconLink('Imprimer la fiche','/print.html?lesson='+lesson.id+'&kind=plan','Printer')];
+      run.classList.add('primary');
+      const extra = [iconLink('Imprimer les supports','/print.html?lesson='+lesson.id+'&kind=all','Printer')];
       if (group.length > 1) {
         for (const [label, delta, icon] of [['Monter',-1,'ArrowUp'],['Descendre',1,'ArrowDown']]) {
           const move = action(label, icon, async () => {
@@ -168,7 +182,7 @@
       }
       links.append(edit, run, menuFor('lessons',lesson,extra));
       row.id = 'row-'+lesson.id;
-      row.append(info,el('span',status,{class:'prep-status','data-state':status}),links);
+      row.append(info,links);
       return row;
     }
 
@@ -184,7 +198,6 @@
       const info = el('div',null,{class:'prep-info'});
       const count = visible.length===group.length ? String(group.length) : visible.length+' sur '+group.length;
       const meta = [seq?.level,themes.get(seq?.theme_id),count+' séance'+(group.length > 1 ? 's' : '')];
-      if (seq) meta.push(U.sequenceState(group));
       info.append(title,el('small',meta.filter(Boolean).join(' · ')));
       header.append(info);
       if (seq) {
@@ -229,23 +242,21 @@
       const content = $('content');
       content.replaceChildren();
       const search = fold($('search').value.trim());
-      const state = $('state').value;
       for (const seq of groups) {
         const group = data.lessons.filter(l => (l.sequence_id || null) === (seq?.id || null));
         const includeGroup = fold([seq?.title,seq?.level,themes.get(seq?.theme_id),seq?.objective].join(' ')).includes(search);
         const visible = group.filter(l => {
-          if (state && l.status !== state) return false;
           return includeGroup || fold([l.title,l.objective,...(l.sources || []).map(s=>themes.get(s.theme_id))].join(' ')).includes(search);
         });
-        if (!visible.length && (state || !includeGroup)) continue;
+        if (!visible.length && !includeGroup) continue;
         content.append(groupView(seq,group,visible));
       }
       if (!content.childElementCount) {
         const empty = el('section',null,{class:'prep-empty-state'});
         empty.append(V24.icon('BookOpen'));
         if (hasEntries) {
-          empty.append(el('h2','Aucun résultat'),action('Effacer les filtres','X',()=>{
-            $('search').value = $('state').value = '';
+          empty.append(el('h2','Aucun résultat'),action('Effacer la recherche','X',()=>{
+            $('search').value = '';
             draw();
           }));
         } else if (wanted) {
@@ -257,7 +268,7 @@
       }
     }
 
-    $('search').oninput = $('state').onchange = () => { collapsed.clear(); draw(); };
+    $('search').oninput = () => { collapsed.clear(); draw(); };
     draw();
   } catch (e) {
     $('message').textContent = e.message;

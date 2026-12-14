@@ -189,7 +189,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     function newPage() {
       const page = sheet('plan');
       body = el('div', 'plan-body');
-      const meta = [seq?.title, seq?.level, lesson.duration + ' min', lesson.status].filter(Boolean).join('   ·   ');
+      const meta = [seq?.title, seq?.level, lesson.duration + ' min'].filter(Boolean).join('   ·   ');
       page.append(el('div', 'plan-title', lesson.title), el('div', 'plan-meta', meta), body);
     }
     // Move whole activities to the next page. Split exceptionally long text only on an empty page.
@@ -254,13 +254,48 @@ document.addEventListener('DOMContentLoaded', async () => {
     if ($('show-notes').checked && lesson.notes) item('Notes personnelles', lesson.notes);
   }
 
+  async function bundle(run) {
+    plan();
+    if(chosen.length)flashcards();
+    const resources=[...(data.sequence?.resources||[]),...data.resources,...(data.steps||[]).map(s=>s.resource)];
+    const seen=new Set();
+    const pdf=await import('/pdf.js');
+    pdf.GlobalWorkerOptions.workerSrc='/pdf-worker.js';
+    for(const r of resources){
+      if(!r?.local||!r.url.endsWith('.pdf')||seen.has(r.url))continue;
+      if(run!==generation)return;
+      seen.add(r.url);
+      const task=pdf.getDocument({url:r.url,isEvalSupported:false});
+      try{
+        const doc=await task.promise;
+        for(let i=1;i<=doc.numPages;i++){
+          if(run!==generation)return;
+          $('status').textContent=r.title+' · '+i+' / '+doc.numPages;
+          const page=await doc.getPage(i);
+          const base=page.getViewport({scale:1});
+          const viewport=page.getViewport({scale:Math.min(1440/base.width,2040/base.height)});
+          const canvas=document.createElement('canvas');
+          canvas.width=Math.ceil(viewport.width);canvas.height=Math.ceil(viewport.height);
+          await page.render({canvasContext:canvas.getContext('2d'),viewport}).promise;
+          if(run!==generation)return;
+          const img=el('img','print-pdf');
+          img.src=canvas.toDataURL('image/jpeg',.94);
+          img.alt=r.title;
+          sheet('attachment').replaceChildren(img);
+          canvas.width=0;
+        }
+      }catch{throw Error('PDF inaccessible — '+r.title+'. Vérifiez ce support dans Thèmes.')}
+      finally{await task.destroy()}
+    }
+  }
   async function render() {
     const run = generation;
     if (!data) return;
     try {
       await document.fonts.ready;
       if (run !== generation) return;
-      if ($('kind').value === 'plan') plan();
+      if ($('kind').value === 'all') await bundle(run);
+      else if ($('kind').value === 'plan') plan();
       else if (!chosen.length) throw Error('Sélectionnez au moins une carte.');
       else if ($('kind').value === 'bingo') bingo();
       else flashcards();
@@ -286,7 +321,9 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (!data) return;
     const isBingo = $('kind').value === 'bingo';
     const isPlan = $('kind').value === 'plan';
-    const isCards = $('kind').value === 'cards';
+    const all = $('kind').value==='all';
+    $('all-note').hidden=!all;
+    const isCards = $('kind').value === 'cards'||(all&&cards.length);
     const byImage = $('layout').value === 'image';
     const large = $('layout').value === 'large';
     $('layout-settings').hidden = !isCards;
@@ -295,7 +332,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     $('image-settings').hidden = !isCards || !byImage;
     $('quantity-label').textContent = byImage ? 'Exemplaires par image' : 'Nombre d’élèves';
     $('bingo-settings').hidden = $('quantity-settings').hidden = $('generate').hidden = !isBingo;
-    $('selection').hidden = $('words-settings').hidden = isPlan;
+    $('selection').hidden = $('words-settings').hidden = isPlan || (all && !cards.length);
     $('notes-settings').hidden = !isPlan || !data.notes;
     if (!isPlan) $('show-notes').checked = false;
     const params = new URLSearchParams({[source]: data.id, kind: $('kind').value});
@@ -376,10 +413,10 @@ document.addEventListener('DOMContentLoaded', async () => {
       cards = data.cards || [];
       $('options').disabled = false;
       const options = $('kind').options;
-      options[2].disabled = options[2].hidden = !isLesson;
+      options[3].disabled = options[3].hidden = options[2].disabled = options[2].hidden = !isLesson;
       options[0].disabled = options[1].disabled = !cards.length;
-      if (!isLesson && $('kind').value === 'plan') $('kind').value = 'cards';
-      if (isLesson && !cards.length) $('kind').value = 'plan';
+      if (!isLesson && ['plan','all'].includes($('kind').value)) $('kind').value = 'cards';
+      if (isLesson && !cards.length && $('kind').value!=='all') $('kind').value = 'plan';
       $('origin').href = (isLesson ? '/lesson.html?id=' : '/themes.html?theme=') + id;
       $('origin').textContent = isLesson ? '← Ouvrir la séance' : '← Ouvrir le thème';
       $('origin').hidden = false;
@@ -427,7 +464,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     $('theme-source').onclick = () => { if (source !== 'theme') activate('theme'); };
     $('lesson-source').onclick = () => { if (source !== 'lesson') activate('lesson'); };
     const mode = query.get('kind');
-    if (['plan', 'bingo', 'cards'].includes(mode)) $('kind').value = mode;
+    if (['all','plan', 'bingo', 'cards'].includes(mode)) $('kind').value = mode;
     try { sourceIds.theme ||= sessionStorage.getItem('active-theme'); } catch {}
     activate(sourceIds.lesson || mode === 'plan' ? 'lesson' : 'theme');
   } catch (e) {

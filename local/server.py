@@ -415,7 +415,16 @@ class WorkshopServer(ThreadingHTTPServer):
         index = next((i for i,r in enumerate(items) if r['url']==payload['url']),None)
         if index is None:raise ValueError('Ressource introuvable. Rechargez la page.')
         extras={}
-        if payload['action']=='delete':
+        if payload['action'] in ('copy','move'):
+            target=payload['target']
+            dest=self.session_data(target)
+            if target==tid or any(r['url']==items[index]['url'] for r in dest['resources']):
+                raise ValueError('Cette ressource est déjà dans ce thème.')
+            dest['resources'].append(dict(items[index],theme_id=target))
+            dest['theme_library']=True
+            extras[self.data_dir/'seances'/(target+'.json')]=json.dumps(dest,ensure_ascii=False).encode()
+            if payload['action']=='move':items.pop(index)
+        elif payload['action']=='delete':
             ident=uuid.uuid4().hex
             extras[self.data_dir/'retraits'/(ident+'.json')]=json.dumps({
                 'theme':tid,'resource':items.pop(index),'index':index}).encode()
@@ -510,7 +519,14 @@ class WorkshopServer(ThreadingHTTPServer):
             if m:
                 if self.archive_path(file.stem).exists(): continue
                 covers = ['/themes/'+file.stem+'/'+c['image'] for c in m['cards'][:3]]
-                themes.append({'id':file.stem,'covers':covers,'resources':self.session_data(file.stem).get('resources',[]), 'name':m['name'], 'count':len(m['cards']), 'folder':m.get('folder'),'key':theme_key(m),'builtin':bool(m.get('builtin_key'))})
+                resources=self.session_data(file.stem).get('resources',[])
+                missing=[]
+                for resource in resources:
+                    url=resource.get('url','')
+                    if re.fullmatch(r'/resource/[0-9a-f]{32}/[0-9a-f]{32}\.(mp3|mp4|ogg|webm|pdf)',url):
+                        if not (self.data_dir/'ressources'/url[10:]).is_file():
+                            missing.append(url)
+                themes.append({'id':file.stem,'covers':covers,'resources':resources,'missing':missing, 'name':m['name'], 'count':len(m['cards']), 'folder':m.get('folder'),'key':theme_key(m),'builtin':bool(m.get('builtin_key'))})
             else:
                 warnings.append(f'{file.name} est illisible ; fichier conservé pour récupération.')
         return themes, warnings
@@ -702,7 +718,7 @@ class Handler(BaseHTTPRequestHandler):
                     if kind=='delete':result=self.server.curriculum.delete(payload['kind'],payload['id'])
                     elif kind=='progress':result=self.server.curriculum.progress(payload['id'],payload['index'],payload.get('done',False))
                     elif kind=='duplicate' and payload.get('kind')=='sequences':result=self.server.curriculum.duplicate_sequence(payload['id'])
-                    elif kind=='duplicate':result=self.server.curriculum.duplicate(payload['id'])
+                    elif kind=='duplicate':result=self.server.curriculum.duplicate(payload['id'],payload.get('target'))
                     elif kind=='reorder':result=self.server.curriculum.reorder(payload.get('sequence_id'),payload.get('ids'))
                     else:result=self.server.curriculum.save(kind,payload)
                 return self.send(result)

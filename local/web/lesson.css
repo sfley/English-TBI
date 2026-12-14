@@ -40,10 +40,6 @@
 #lesson-page :is(.ls-bar,.ls-head,.ls-row,.ls-between,.ls-picks,.ls-panel-head,.ls-status){flex-wrap:wrap}
 #lesson-page .ls-bar{padding:16px 0 12px}
 #lesson-page .ls-status{font-size:.82rem;color:var(--ed-muted);flex-direction:row-reverse}
-#lesson-page #progress{position:static;border-radius:30px;padding:4px 11px;font-size:.83rem;font-weight:700;color:#874809;background:#fff0d6}
-#lesson-page #progress[data-status="Prête"]{color:#106240;background:#d9f5e8}
-#lesson-page #progress[data-status="Réalisée"]{color:#514395;background:#ebe6ff}
-#lesson-page #progress[data-status="En cours"]{color:#135da1;background:#e1efff}
 #lesson-page #message{background:#fff0ea;color:#993b18;border-radius:10px;padding:12px 16px;margin-bottom:12px;font-size:.92rem}
 #lesson-page :is(#lesson-details,.ls-panel){
   background:white;border:1px solid var(--ed-line);border-radius:17px;padding:var(--pad);

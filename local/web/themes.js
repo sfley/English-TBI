@@ -46,12 +46,13 @@ window.ThemeUI = (() => {
   }
 
   const categories = {
-    cards:['Flashcards','Images'], video:['Vidéos','Video'], song:['Chansons et sons','Music'],
+    cards:['Flashcards','Images'], media:['Multimédia','Video'],
     prep:['Fiches et documents','FileText'], other:['Liens','Link'], usage:['Séquences et séances','BookOpen']
   };
   function section(r) {
     if (r.local && /\.pdf$/i.test(r.url)) return 'prep';
-    if (r.kind === 'other' && /^chanson/i.test(r.title)) return 'song';
+    if (['video','song'].includes(r.kind)) return 'media';
+    if (r.kind === 'other' && /^chanson/i.test(r.title)) return 'media';
     if (r.kind === 'game') return 'other';
     return r.kind;
   }
@@ -160,7 +161,9 @@ window.ThemeUI = (() => {
     const open = link('Ouvrir',edit,'ArrowRight','button th-open');
     open.setAttribute('aria-label','Ouvrir '+t.name);
     foot.append(open,menu(t,used,onCommand));
-    body.append(title,counts,stats,foot);
+    body.append(title,counts,stats);
+    if(t.missing?.length) body.append(link(t.missing.length+(t.missing.length===1?' fichier manquant':' fichiers manquants'),base+'all','FolderOpen','th-missing'));
+    body.append(foot);
     card.append(art,body);
     return card;
   }

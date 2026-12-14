@@ -31,7 +31,7 @@ const Classroom = (() => {
     open.prepend(icon('ExternalLink'));
     if (r.local && /\.pdf$/i.test(r.url)) {
       box.classList.add('pdf-view');
-      box.append(el('iframe',null,{title:r.title,src:r.url+'#view=FitH'}));
+      box.append(el('iframe',null,{title:r.title,src:'/reader.html?pdf='+encodeURIComponent(r.url)}));
     } else if (r.local && resourceIcon(r)==='Video') {
       box.classList.add('video-view');
       box.append(el('video',null,{controls:'',src:r.url,preload:'metadata',playsinline:''}));
@@ -86,17 +86,17 @@ if (document.body.classList.contains('class-hub')) {
         result.append(el('p','Aucune séance enregistrée dans cette sélection.'),link('Préparer une séance','/lesson.html'+(group && group!=='independent'?'?sequence='+group:'')));
         return;
       }
-      const rank=l=>l===current?0:l.status==='En cours'?1:2;
+      const rank=l=>l===current?0:Number.isInteger(l.progress)?1:2;
       for (const l of lessons.sort((a,b)=>rank(a)-rank(b))) {
         const row=el('article',null,{class:'hub-row'});
         const meta=el('div',null,{class:'hub-meta'});
         const parent=catalog.sequences.find(s=>s.id===l.sequence_id);
         const resume=Number.isInteger(l.progress);
         const online=[...l.resources,...(parent?.resources||[])].some(r=>!r.local);
-        const info=[parent?.title||'Séance indépendante',l.duration+' min',resume?'En cours · étape '+(l.progress+1):l.status];
+        const info=[parent?.title||'Séance indépendante',l.duration+' min']; if(resume) info.push('Étape '+(l.progress+1));
         meta.append(el('h3',l.title),el('span',info.join(' · ')));
         if (online) meta.append(el('small','Internet nécessaire',{class:'net-note'}));
-        const start=link(resume?'Reprendre':l.status==='Réalisée'?'Rejouer':'Démarrer','/run.html?lesson='+l.id);
+        const start=link(resume?'Reprendre':'Démarrer','/run.html?lesson='+l.id);
         start.classList.add('primary');
         start.prepend(icon('Play'));
         row.append(icon(resume?'Clock3':'BookOpen'),meta,start);
