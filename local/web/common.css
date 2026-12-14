@@ -14,3 +14,10 @@
 .settings-panel{top:150px;max-height:calc(100dvh - 174px)}
 
 button.danger{color:#a02d25;border-color:#dbb5af;background:#fff}button.danger:hover{background:#fff0ed}#trash>summary{cursor:pointer;font-weight:650}#trash .resource-row span{flex:1}
+#app-navigation nav{flex-wrap:wrap}
+#app-navigation{gap:12px}
+#app-navigation nav a{padding:10px 12px}
+.theme-media>.editor:last-child{order:-1}
+.theme-media .resource{overflow-wrap:anywhere}
+
+#app-navigation [hidden]{display:none!important}

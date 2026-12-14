@@ -12,19 +12,29 @@ async function generate(){
  if(!cards.length){status('Choisissez un thème.');return;}
  try{
   if($('kind').value==='cards'){
-   if($('layout').value==='class'){
-    const sets=Number($('sets').value);
-    if(!Number.isInteger(sets)||sets<1||sets>40)throw Error('Choisissez de 1 à 40 séries.');
-    const cols=6,rows=Math.ceil(cards.length/cols);
-    // Three complete sets of up to 18 cards fit with 5 mm vertical margins.
-    const height=30;
-    const perSheet=Math.max(1,Math.floor(280/(rows*height+3)));
-    for(let first=0;first<sets;first+=perSheet){
-     const page=sheet(Math.floor(first/perSheet)+1);page.classList.add('economy');
-     for(let k=first;k<Math.min(first+perSheet,sets);k++){
-      const set=document.createElement('section');set.className='pupil-set';set.style.height=(rows*height)+'mm';
-      const title=document.createElement('small');title.textContent='Série '+(k+1);set.append(title);
-      const g=grid(cols,rows);cards.forEach(c=>g.append(tile(c)));set.append(g);page.append(set);
+   if($('layout').value!=='large'){
+    const copies=Number($('sets').value);
+    if(!Number.isInteger(copies)||copies<1||copies>40)throw Error('Choisissez de 1 à 40 exemplaires.');
+    const cols=6, maxRows=9;
+    let page,used=maxRows,pageNumber=0;
+    function block(group){
+     const rows=Math.ceil(group.length/cols);
+     if(used+rows>maxRows){
+      page=sheet(++pageNumber);page.classList.add('economy');used=0;
+     }
+     const section=document.createElement('section');section.className='pupil-set';
+     section.style.height=(rows*27)+'mm';
+     const g=grid(cols,rows);
+     group.forEach(c=>g.append(tile(c)));
+     section.append(g);page.append(section);used+=rows;
+    }
+    if($('layout').value==='image'){
+     const choice=$('image').value;
+     const images=choice==='all'?cards:[cards[Number(choice)]];
+     for(const image of images){used=maxRows;block(Array(copies).fill(image));}
+    }else{
+     for(let i=0;i<copies;i++){
+      for(let j=0;j<cards.length;j+=cols*maxRows)block(cards.slice(j,j+cols*maxRows));
      }
     }
    }else{
@@ -49,7 +59,17 @@ async function generate(){
   if(run!==revision)return;$('print').disabled=false;status(`${document.querySelectorAll('.sheet').length} page(s) prête(s). Papier A4, portrait, échelle 100 %, sans en-têtes ni pieds de page du navigateur.`);
  }catch(e){if(run!==revision)return;$('preview').replaceChildren();status(e.message);}
 }
-async function loadTheme(){const loading=++loadRevision;invalidate();cards=[];name='';try{const response=await fetch(new URLSearchParams(location.search).get('lesson')?'/api/curriculum/lessons/'+new URLSearchParams(location.search).get('lesson'):'/api/themes/'+$('theme').value+'?selection=1');if(!response.ok)throw Error('Thème indisponible.');const data=await response.json();if(loading!==loadRevision)return;cards=data.cards;name=data.name||data.title;$('selection-note').textContent=cards.length+' cartes de la séance · modifiez la sélection dans « Séance et ressources ».';await generate();}catch(e){status(e.message);}}
+async function loadTheme(){const loading=++loadRevision;invalidate();cards=[];name='';try{const response=await fetch(new URLSearchParams(location.search).get('lesson')?'/api/curriculum/lessons/'+new URLSearchParams(location.search).get('lesson'):'/api/themes/'+$('theme').value+'?selection=1');if(!response.ok)throw Error('Thème indisponible.');const data=await response.json();if(loading!==loadRevision)return;cards=data.cards;name=data.name||data.title;
+$('image').replaceChildren(new Option('Toutes les images · une planche par image','all'));
+cards.forEach((c,i)=>$('image').append(new Option(c.label,String(i))));
+$('selection-note').textContent=name+' · '+cards.length+' cartes'+(data.title?' de la séance enregistrée':' du thème');
+if(!data.title){
+ const a=document.createElement('a');a.href='/session.html?theme='+$('theme').value;a.textContent='Modifier la sélection';$('selection-note').append(' · ',a);
+}await generate();}catch(e){status(e.message);}}
 $('generate').onclick=generate;$('print').onclick=()=>window.print();$('theme').onchange=loadTheme;
-for(const id of ['kind','layout','sets','per-page','grid-size','quantity','show-label'])$(id).onchange=()=>{invalidate();const bingo=$('kind').value==='bingo';$('cards-settings').hidden=bingo||$('layout').value==='class';$('layout-settings').hidden=bingo;$('sets-settings').hidden=bingo||$('layout').value!=='class';$('bingo-settings').hidden=!bingo;$('quantity-settings').hidden=!bingo;};
+for(const id of ['kind','layout','image','sets','per-page','grid-size','quantity','show-label'])$(id).onchange=()=>{invalidate();const bingo=$('kind').value==='bingo';const single=$('layout').value==='image';
+$('image-settings').hidden=bingo||!single;
+$('quantity-label').textContent=single?'Exemplaires par image':'Nombre de séries';
+$('bingo-help').hidden=!bingo;
+$('cards-settings').hidden=bingo||$('layout').value!=='large';$('layout-settings').hidden=bingo;$('sets-settings').hidden=bingo||$('layout').value==='large';$('bingo-settings').hidden=!bingo;$('quantity-settings').hidden=!bingo;};
 (async()=>{try{const response=await fetch('/api/themes');if(!response.ok)throw Error('Atelier indisponible.');const data=await response.json();for(const t of data.themes){const opt=document.createElement('option');opt.value=t.id;opt.textContent=t.name;$('theme').append(opt);}const requested=new URLSearchParams(location.search).get('theme');if(data.themes.some(t=>t.id===requested))$('theme').value=requested;await loadTheme();}catch(e){status(e.message);}})();

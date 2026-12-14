@@ -161,6 +161,7 @@ class Curriculum:
         for file in sorted((self.workshop.data_dir/'seances').glob('*.json')):
             try:
                 data=json.loads(file.read_text(encoding='utf-8'))
+                if data.get('theme_library'):continue
                 if data.get('selected') is None and not data.get('resources'):continue
                 ident=uuid.uuid5(uuid.NAMESPACE_URL,'english-tbi-recovered:'+file.stem).hex
                 if self.path('lessons',ident).exists() or (self.root/'deleted'/'lessons'/(ident+'.json')).exists():continue

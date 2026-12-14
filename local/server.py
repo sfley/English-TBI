@@ -528,6 +528,7 @@ class Handler(BaseHTTPRequestHandler):
                 self.server.path_for(tid).read_bytes()
                 with self.server.write_lock:
                     data=self.server.session_data(tid)
+                    data['theme_library']=True
                     if path=='/api/lesson':
                         incoming=json.loads(raw)
                         selected=incoming.get('selected')

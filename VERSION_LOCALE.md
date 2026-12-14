@@ -1,4 +1,4 @@
-# English TBI local — version 2.1 pour Windows
+# English TBI local — version 2.2 pour Windows
 
 L’accueil présente vos **séquences** et vos **séances enregistrées**. Les thèmes sont
 la réserve de cartes ; chaque séance enregistre les cartes précises qu’elle utilise.
@@ -47,14 +47,12 @@ Donnez-lui un nom, un objectif, une consigne, une durée indicative et un état.
 
 - Ajoutez un ou plusieurs thèmes et cochez les mots retenus (2 à 60 cartes au total).
 - **Choisir ce nombre** sélectionne des cartes à la préparation, pas au lancement.
-- Ajoutez les ressources de la séance et réordonnez-les avec les flèches.
+- Choisissez les ressources parmi celles des thèmes et réordonnez-les avec les flèches.
 - Cliquez sur **Enregistrer la séance** : elle apparaît sur l’accueil.
 - **Dupliquer** crée une copie avec ses cartes et ses ressources, que vous pouvez adapter.
 
 Les images et les sons sont copiés dans un instantané propre à la séance.
-Modifier un thème ensuite ne change pas une séance déjà prête. Pour reprendre
-volontairement les nouvelles images et les nouveaux sons, cochez **Actualiser…**
-sur la fiche. Si une carte a été retirée du thème, l’éditeur l’indique et refuse
+Modifier un thème ensuite ne change pas une séance déjà prête. À chaque enregistrement, **Actualiser** est coché par défaut pour reprendre les images et les sons du thème. Pour conserver les fichiers précédents à sélection identique, décochez cette option. Si une carte a été retirée du thème, l’éditeur l’indique et refuse
 une actualisation impossible ; l’ancienne séance demeure utilisable.
 
 Une modification non enregistrée déclenche une confirmation avant de quitter la fiche.
@@ -66,7 +64,7 @@ ressources communes de la séquence et ressources de la séance dans l’ordre c
 
 Le jeu utilise exactement les cartes enregistrées. **Retour à ma séance** retrouve
 la fiche et son rituel ; celle-ci permet de retourner à la séquence ou à l’accueil.
-Les boutons **Préparer · Jouer · Imprimer** conservent le contexte de la séance.
+Les boutons **Jouer · Imprimer** conservent le contexte de la séance.
 
 Dans les jeux, la barre d’activité est compacte et **Réglages** ouvre un panneau
 centré, contenu dans l’écran et défilant si nécessaire. Les réglages d’affichage,
@@ -76,9 +74,8 @@ En plein écran, **Menu** permet de retrouver la navigation principale.
 
 ## Chansons, vidéos, jeux et fiches de préparation
 
-Ajoutez des liens HTTP/HTTPS ou des fichiers MP3, MP4, WebM, OGG et PDF (64 Mo maximum).
-Donnez un titre et une catégorie à chaque ressource. Vous pouvez reprendre une ressource
-déjà associée à un thème, ou en ajouter une nouvelle. Les flèches définissent l’ordre.
+Dans **Préparer un thème**, enregistrez les cartes puis ouvrez **Ressources**. Ajoutez des liens HTTP/HTTPS ou des fichiers MP3, MP4, WebM, OGG et PDF (64 Mo maximum).
+Donnez un titre et une catégorie à chaque ressource. Dans les séquences et séances, choisissez les ressources existantes du thème. Les flèches définissent l’ordre.
 Les fichiers locaux ne démarrent pas automatiquement ; un changement de page arrête
 la lecture. Les liens Internet s’ouvrent dans un nouvel onglet à votre demande.
 Préférez MP3 et MP4 H.264/AAC pour la compatibilité entre navigateurs.
@@ -86,11 +83,12 @@ Préférez MP3 et MP4 H.264/AAC pour la compatibilité entre navigateurs.
 ## Imprimer
 
 Depuis une séance, **Imprimer** reprend ses cartes enregistrées.
-Vous pouvez également accéder à **Mes thèmes**, puis imprimer un thème librement.
+Vous pouvez également accéder à **Préparer un thème**, puis imprimer un thème librement.
 
-- **Planche économique élèves** : six colonnes, de 1 à 40 séries. Trois séries de
+- **Par série** : six colonnes, de 1 à 40 séries. Trois séries de
   18 cartes tiennent sur une A4 avec des marges hautes/basses de 5 mm. Pour les 17 fruits,
   24 élèves donnent 8 feuilles. Les mots sont facultatifs.
+- **Par planche** regroupe de 1 à 40 exemplaires de la même image sur une feuille. Choisissez un mot ou toutes les images pour obtenir une feuille par mot.
 - **Grandes cartes collectives** : 2, 4, 6 ou 8 cartes par A4.
 - **Loto** : de 1 à 30 grilles, avec 4, 6 ou 9 cases ; deux grilles par A4.
   La séance doit contenir au moins autant de cartes que de cases.
@@ -100,7 +98,7 @@ Réglages navigateur : A4 portrait, échelle 100 %, sans en-têtes ni pieds de p
 
 ## Ajouter ou modifier des thèmes
 
-**Mes thèmes** ouvre l’éditeur des fruits, animaux et thèmes personnels.
+**Préparer un thème** ouvre l’éditeur des fruits, animaux et thèmes personnels.
 Ajoutez des images PNG/JPEG/WebP, vérifiez les mots puis générez les voix via gTTS,
 ou importez les MP3. La génération vocale utilise Internet et envoie les mots à
 Google Translate, sans compte ni clé. Chaque voix peut être réécoutée et régénérée.
@@ -128,7 +126,7 @@ Le site déjà publié sur La Forge reste indépendant de cette version locale.
 
 ## Validation et limites
 
-Vérifications sous Python 3.12 et Chromium sur Linux :
+Contrôles historiques de la version 2.1 sous Python 3.12 et Chromium sur Linux
 
 - 25 tests Python : thèmes et ZIP, séquences et séances, ordre, duplication,
   plusieurs thèmes, persistance au redémarrage, reprise des anciennes préparations,
