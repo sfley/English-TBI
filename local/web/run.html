@@ -1,1 +1,58 @@
-<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>English TBI · Ma séance</title><link rel="stylesheet" href="atelier.css"></head><body><header class="top"><div><span class="eyebrow">PRÊT POUR LA CLASSE</span><h1 id="title">Ma séance</h1><p id="summary"></p></div><div id="actions"></div></header><main class="document-layout"><section class="editor"><p id="objective"></p><h2>Consigne</h2><p id="instructions" class="pre-wrap"></p><h2>Activités</h2><div id="games" class="launch-games"></div><details><summary>Voir les cartes retenues</summary><div id="cards" class="choices"></div></details><h2>Ressources communes de la séquence</h2><div id="shared"></div><h2>Rituel et ressources de la séance</h2><div id="resources"></div><p id="message" role="status"></p></section></main><script src="curriculum-ui.js"></script><script src="run.js"></script></body></html>
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>English TBI · Projection</title>
+  <link rel="stylesheet" href="atelier.css">
+  <link rel="stylesheet" href="class.css">
+</head>
+<body class="projection">
+  <header id="projection-bar">
+    <a class="button" id="exit" href="/class.html?mode=lessons">Quitter</a>
+    <div class="projection-title">
+      <div id="title"></div>
+      <h1 id="current" aria-live="polite">Chargement…</h1>
+    </div>
+    <button id="word-toggle" hidden></button>
+    <button id="guide" hidden>Consigne</button>
+    <button id="full" aria-label="Plein écran" title="Plein écran"></button>
+  </header>
+  <div id="message" role="status"></div>
+  <main id="projection-area"></main>
+  <nav id="step-bar" aria-label="Navigation dans la séance" hidden>
+    <button id="previous" aria-label="Précédent"><span>Précédent</span></button>
+    <button id="plan"><span>Déroulé</span><strong id="counter"></strong></button>
+    <button id="next" class="primary"></button>
+  </nav>
+  <progress id="step-progress" aria-label="Avancement de la séance" hidden></progress>
+  <dialog id="plan-dialog" class="class-dialog" aria-labelledby="plan-title">
+    <div class="dialog-heading">
+      <h2 id="plan-title">Déroulé</h2>
+      <button class="close-dialog" aria-label="Fermer"></button>
+    </div>
+    <div id="steps"></div>
+    <section id="extras"></section>
+    <section id="games"></section>
+    <div id="actions"></div>
+  </dialog>
+  <dialog id="guide-dialog" class="class-dialog" aria-labelledby="guide-title">
+    <div class="dialog-heading">
+      <h2 id="guide-title">Consigne</h2>
+      <button class="close-dialog" aria-label="Fermer"></button>
+    </div>
+    <p id="instructions"></p>
+  </dialog>
+  <dialog id="finish" class="class-dialog" aria-labelledby="finish-title">
+    <h2 id="finish-title">Terminer la séance ?</h2>
+    <p>La séance sera marquée comme réalisée.</p>
+    <div class="button-line">
+      <button class="close-dialog">Continuer</button>
+      <button id="done" class="primary">Terminer la séance</button>
+    </div>
+  </dialog>
+  <script src="curriculum-ui.js"></script>
+  <script src="class.js"></script>
+  <script src="run.js"></script>
+</body>
+</html>

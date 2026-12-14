@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Paramètres · English TBI</title>
+  <link rel="stylesheet" href="/atelier.css">
+  <link rel="stylesheet" href="/settings.css">
+</head>
+<body>
+<main id="preferences">
+  <header><h1>Paramètres</h1><span>English TBI 2.4</span></header>
+  <div class="columns">
+    <section>
+      <h2 data-glyph="HardDriveDownload">Sauvegarde complète</h2>
+      <p>Gardez une copie de vos thèmes, ressources, préparations, brouillons, favoris et de la corbeille sur une clé USB ou un autre ordinateur.</p>
+      <div class="controls">
+        <button id="backup" class="primary" data-glyph="Download">Sauvegarder en ZIP</button>
+        <button id="import" data-glyph="Upload">Restaurer une sauvegarde</button>
+        <input id="backup-input" type="file" accept=".zip" hidden>
+      </div>
+      <p class="hint">Format de sauvegarde 2.4 · 256 Mo maximum. Pour une bibliothèque plus grande, fermez English TBI et copiez le dossier <code>donnees_locales</code> en entier.</p>
+      <p role="status" id="backup-status"></p>
+    </section>
+    <section>
+      <h2 data-glyph="AudioLines">Voix des flashcards</h2>
+      <p>Cette préférence s’applique aux prochains sons générés. Les enregistrements existants restent identiques.</p>
+      <label for="voice">Accent par défaut</label>
+      <select id="voice"><option value="co.uk">Anglais britannique</option><option value="com">Anglais américain</option></select>
+      <p class="hint">La synthèse vocale envoie les mots à Google. Hors ligne, importez vos MP3 dans le thème.</p>
+      <p role="status" id="voice-status"></p>
+    </section>
+  </div>
+  <section id="trash">
+    <h2 data-glyph="Trash2">Corbeille <span id="number"></span></h2>
+    <p>Restaurer un élément le remet à sa place. Une séance modifiée depuis la suppression de sa séquence reste indépendante.</p>
+    <p role="status" id="trash-status"></p>
+    <div id="trash-list"></div>
+  </section>
+  <p class="hint">Pour partager uniquement les images et les sons d’un thème, choisissez « Exporter » dans le menu du thème.</p>
+</main>
+<script src="/settings.js"></script>
+</body></html>

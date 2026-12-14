@@ -101,7 +101,7 @@
     host.appendChild(select);
     if (window.THEME_IDS?.[state.setKey]) {
       const tid = window.THEME_IDS[state.setKey];
-      host.appendChild(el('a', {text:'Sélection du thème · '+state.cards.length+' cartes', attrs:{href:'/session.html?theme='+tid},className:'local-link'}));
+      host.appendChild(el('a', {text:'Sélection du thème · '+state.cards.length+' cartes', attrs:{href:'/class.html?mode=games&theme='+tid},className:'local-link'}));
       host.appendChild(el('a', {text:'Imprimer cette sélection',attrs:{href:'/print.html?theme='+tid},className:'local-link'}));
     }
 
@@ -221,6 +221,16 @@
     renderGlobalTheme();
     buildGameList();
     mountControls();
+    // Apply just the prepared label preference after the game initializes its own defaults.
+    const options = new URLSearchParams(location.search);
+    if (options.get('embed') === '1' && options.has('showLabel')) {
+      const showLabel = options.get('showLabel') === '1';
+      const active = state[state.currentGameId] ??= {};
+      active.showLabel = showLabel;
+      const label = [...document.querySelectorAll('#controls label')].find(l => l.textContent.includes('Afficher le mot'));
+      const box = label?.querySelector('input[type="checkbox"]');
+      if (box) box.checked = showLabel;
+    }
     applyDisplayClasses();
     renderDisplayControls();
     render();

@@ -123,4 +123,129 @@ class CurriculumTests(unittest.TestCase):
             with self.assertRaises((ValueError,OSError)):self.c.save('lessons',{**lesson,**update})
         self.assertEqual(self.c.get('lessons',lesson['id'])['card_count'],6)
 
+    def test_timeline_preserves_order_settings_and_shared_resource(self):
+        song = {'kind':'song','url':'https://example.org/song','title':'Song','theme_id':self.theme['id']}
+        doc = {'kind':'prep','url':'https://example.org/doc','title':'Worksheet','theme_id':self.theme['id']}
+        seq = self.c.save('sequences', {'title':'Fruits','theme_id':self.theme['id'],'resources':[song]})
+        settings = {'sound':True, 'showLabel':False, 'shuffle':True}
+        steps = [
+            {'type':'resource','minutes':2,'title':'Sing','resource':song},
+            {'type':'cards','minutes':4,'title':'Listen'},
+            {'type':'game','minutes':3,'title':'Memory','game':'pairs','settings':settings},
+            {'type':'resource','minutes':7,'title':'Draw','resource':doc},
+            {'type':'resource','minutes':4,'title':'Review','resource':doc},
+        ]
+        data = self.c.save('lessons', {**self.payload(2),'duration':99,'sequence_id':seq['id'],
+                                       'objective':'Écouter','instructions':'Listen','steps':steps})
+        lesson = self.c.detail(data['id'])
+        self.assertEqual(lesson['status'], 'Prête')
+        self.assertEqual(lesson['duration'], 20)
+        self.assertEqual(lesson['sequence']['theme_id'], self.theme['id'])
+        self.assertEqual([s['title'] for s in lesson['steps']], [s['title'] for s in steps])
+        self.assertEqual(lesson['steps'][2]['settings'], settings)
+        self.assertEqual([r['url'] for r in lesson['resources']], [doc['url']])
+        self.assertEqual(lesson['resources'][0]['theme_id'], self.theme['id'])
+
+    def test_activities_without_flashcards_and_conversion(self):
+        steps = [{'type':'oral','title':'Listen','text':'Simon says…','minutes':4},
+                 {'type':'timer','title':'Think','minutes':2},
+                 {'type':'writing','title':'Write','minutes':3}]
+        lesson = self.c.save('lessons', {'title':'Simon','objective':'Écouter','instructions':'Listen','steps':steps})
+        self.assertEqual(lesson['status'], 'Prête')
+        self.assertEqual(lesson['duration'], 9)
+        self.assertEqual(self.c.detail(lesson['id'])['cards'], [])
+        self.assertEqual(self.c.detail(self.c.duplicate(lesson['id'])['id'])['steps'], steps)
+        trash = self.c.delete('lessons', lesson['id'])
+        self.c.restore(trash['trash_id'])
+        self.assertEqual(self.c.detail(lesson['id'])['cards'], [])
+        changed = self.c.save('lessons', {**self.payload(2),'id':lesson['id']})
+        self.assertEqual(len(self.c.detail(changed['id'])['cards']), 2)
+        self.c.save('lessons', lesson)
+        self.assertFalse((self.c.root/'snapshots'/(lesson['id']+'.zip')).exists())
+
+    def test_timeline_validation_does_not_replace_previous_data(self):
+        lesson = self.c.save('lessons', self.payload(2))
+        game = {'type':'game','title':'Listen','minutes':1,'game':'listen'}
+        for steps in [[{**game,'minutes':0}], [{**game,'minutes':True}], [{**game,'minutes':180},game],
+                      [{**game,'game':'unknown'}], [{**game,'settings':{'sound':'false'}}],
+                      [{**game,'type':'resource','resource':{'title':'Oops','url':'javascript:alert(1)'}}],
+                      [{'type':'unknown','title':'?','minutes':1}], None]:
+            with self.subTest(steps=steps), self.assertRaises(ValueError):
+                self.c.save('lessons', {**lesson,'steps':steps})
+        with self.assertRaises(ValueError):
+            self.c.save('lessons', {**lesson,'sources':[],'steps':[game]})
+        self.assertEqual(self.c.get('lessons', lesson['id']), lesson)
+
+    def test_progress_at_first_step_resume_and_done(self):
+        steps = [{'type':'cards','title':'Listen','minutes':2},
+                 {'type':'oral','title':'Repeat','minutes':5}]
+        data = self.c.save('lessons', {**self.payload(2),'steps':steps})
+        ident = data['id']
+        self.assertEqual(data['status'], 'À préparer')
+        self.assertEqual(self.c.progress(ident, 0)['status'], 'En cours')
+        self.assertEqual(self.c.listing()['lessons'][0]['progress'], 0)
+        self.c.progress(ident, 1)
+        edited = self.c.save('lessons', {**self.payload(2),'id':ident,'steps':steps,'notes':'Test'})
+        self.assertEqual(edited['progress'], 1)
+        for invalid in [True, -1, 2, '0', 0.1]:
+            with self.assertRaises(ValueError):
+                self.c.progress(ident, invalid)
+        self.assertEqual(self.c.detail(ident)['progress'], 1)
+        finished = self.c.progress(ident, 1, True)
+        self.assertIsNone(finished['progress'])
+        self.assertEqual(finished['status'], 'Réalisée')
+        self.assertEqual(self.c.progress(ident, None)['status'], 'À préparer')
+        self.assertEqual(len(self.c.detail(ident)['cards']), 2)
+
+    def test_duplicate_sequence_keeps_snapshots_and_resets_progress(self):
+        sequence = self.c.save('sequences', {'title':'Fruits','level':'CP','theme_id':self.theme['id']})
+        first = self.c.save('lessons', {**self.payload(2),'sequence_id':sequence['id'],'position':1})
+        first_cards = self.c.detail(first['id'])['cards']
+        self.c.progress(first['id'], 0)
+        self.c.save('lessons', {'title':'Test','sequence_id':sequence['id'],'position':2,
+                                'steps':[{'type':'timer','minutes':1,'title':'Fin'}]})
+        copied = self.c.duplicate_sequence(sequence['id'])
+        children = [x for x in self.c.listing()['lessons'] if x['sequence_id'] == copied['id']]
+        self.assertNotEqual(copied['id'], sequence['id'])
+        self.assertEqual(copied['theme_id'], sequence['theme_id'])
+        self.assertEqual([x['position'] for x in children], [1, 2])
+        self.assertNotEqual(children[0]['id'], first['id'])
+        self.assertIsNone(children[0]['progress'])
+        self.assertEqual(self.c.detail(children[0]['id'])['cards'], first_cards)
+        self.assertEqual(self.c.detail(children[1]['id'])['cards'], [])
+        self.assertEqual(self.c.detail(first['id'])['progress'], 0)
+
+    def test_restore_separate_activities_without_overwriting_changes(self):
+        song = {'title':'Song','kind':'song','url':'https://example.org/song'}
+        sequence = self.c.save('sequences', {'title':'Fruits','resources':[song]})
+        payload = {**self.payload(2),'sequence_id':sequence['id']}
+        first, second = [self.c.save('lessons', payload) for _ in range(2)]
+        trash = self.c.delete('sequences', sequence['id'])
+        self.assertEqual(self.c.trash(), [{'kind':'sequences','trash_id':trash['trash_id'],'title':'Fruits'}])
+        self.c.progress(second['id'], 0)
+        self.c.restore(trash['trash_id'])
+        self.assertEqual(self.c.trash(), [])
+        self.assertEqual(self.c.detail(first['id'])['sequence_id'], sequence['id'])
+        self.assertEqual(self.c.detail(first['id'])['resources'], [])
+        self.assertIsNone(self.c.detail(second['id'])['sequence_id'])
+        self.assertEqual(self.c.detail(second['id'])['progress'], 0)
+        self.assertEqual(self.c.detail(second['id'])['resources'][0]['url'], song['url'])
+
+    def test_restore_child_after_parent_deleted_and_handle_conflict(self):
+        seq = self.c.save('sequences', {'title':'Fruits','resources':[{'title':'Song','url':'https://example.org'}]})
+        first = self.c.save('lessons', {**self.payload(2),'sequence_id':seq['id']})
+        snapshot = self.c.detail(first['id'])['cards']
+        trash = self.c.delete('lessons', first['id'])['trash_id']
+        self.c.delete('sequences', seq['id'])
+        self.c.restore(trash)
+        restored = self.c.detail(first['id'])
+        self.assertEqual(restored['cards'], snapshot)
+        self.assertIsNone(restored['sequence_id'])
+        self.assertEqual(restored['resources'][0]['title'], 'Song')
+        trash = self.c.delete('lessons', first['id'])['trash_id']
+        self.c.save('lessons', {**self.payload(3),'id':first['id']})
+        with self.assertRaises(ValueError):
+            self.c.restore(trash)
+        self.assertEqual(self.c.detail(first['id'])['card_count'], 3)
+
 if __name__=='__main__':unittest.main()

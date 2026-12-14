@@ -1,22 +1,59 @@
 <!doctype html>
 <html lang="fr">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>English TBI · Atelier local</title><link rel="stylesheet" href="atelier.css"></head>
-<body>
-<header class="top"><div><span class="eyebrow">ENGLISH TBI · SUR CET ORDINATEUR</span><h1>Préparer un thème</h1><p>Créez ou modifiez les cartes et leurs sons. Une fois le thème enregistré, ouvrez ses ressources pour ajouter des documents, chansons et vidéos.</p></div><a class="button primary" href="/app/">Ouvrir les 7 activités →</a></header>
-<main>
-<section class="library"><div class="section-title"><h2>Mes thèmes</h2><button id="new-theme">Nouveau thème</button></div><p>Les images sont rangées dans <strong>flashcards/nom-du-theme/</strong> et les sons dans <strong>audio/nom-du-theme/</strong>. Les images sont ajustées à <strong>187 × 187 pixels</strong>. Exportez un ZIP pour transporter un thème.</p><div id="themes" class="theme-list"></div><label class="button import">Importer un thème ZIP <input id="import-theme" type="file" accept=".zip" hidden></label><p id="library-message" role="status"></p></section>
-<section class="editor"><div class="section-title"><h2 id="editor-title">Créer un thème</h2><span id="saved-state">Non enregistré</span></div>
-<p class="hint">Les mots envoyés au service gTTS servent à produire les voix. Internet est nécessaire uniquement pour cette génération et la première installation. Aucun jeton n’est requis.</p>
-<fieldset id="editor-fields"><legend class="sr-only">Contenu du thème</legend>
-<div class="metadata"><label>Nom du thème<input id="theme-name" maxlength="80" placeholder="School supplies"></label><label>Voix pour les prochains sons<select id="accent"><option value="co.uk">Anglais britannique</option><option value="com">Anglais américain</option></select></label></div>
-<label>Sources et droits des images / des sons<textarea id="credit" rows="2" maxlength="2000" placeholder="Vos créations, sources, licences…"></textarea></label>
-<div id="drop-zone" class="drop-zone"><strong>Déposez vos images ici</strong><span>ou choisissez plusieurs fichiers · PNG, JPEG, WebP · 8 Mo maximum par fichier</span><label class="button">Choisir des images<input id="add-images" type="file" accept="image/png,image/jpeg,image/webp" multiple hidden></label></div>
-<div class="section-title"><h3 id="card-count">Aucune carte</h3><button id="generate-all" type="button">Générer les sons manquants</button></div>
-<div id="cards" class="cards"></div>
-<div class="actions"><button id="save" class="primary">Enregistrer le thème</button><button id="export">Exporter en ZIP</button><a class="button" id="media" hidden>Documents, sons et vidéos</a><a id="play-theme" class="button" href="/app/" hidden>Jouer avec ce thème →</a></div>
-</fieldset><p id="message" role="status" aria-live="polite"></p>
-<p class="hint">Prévoyez au moins 2 cartes avec une image et un son chacune. Les fichiers audio importés doivent être des MP3. Les modifications ne sont conservées qu’après « Enregistrer le thème ».</p>
-</section>
-</main><footer>Version locale 2.2 · Aucun compte élève · Aucun envoi automatique vers GitHub ou La Forge</footer>
-<script src="atelier.js"></script>
-</body></html>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Flashcards · English TBI</title>
+  <link rel="stylesheet" href="/atelier.css">
+  <link rel="stylesheet" href="/themes.css">
+</head>
+<body class="theme-page">
+<main class="theme-wrap">
+  <header id="theme-head"><a class="th-back" href="/themes.html">← Mes thèmes</a></header>
+  <fieldset id="editor-fields" disabled>
+    <legend class="sr-only">Flashcards du thème</legend>
+    <details id="settings" class="th-settings">
+      <summary data-th-icon="Pencil">Nom, voix et sources du thème</summary>
+      <div class="th-fields">
+        <label>Nom du thème<input id="theme-name" maxlength="80" placeholder="School supplies"></label>
+        <label>Voix pour les prochains sons<select id="accent"><option value="co.uk">Anglais britannique</option><option value="com">Anglais américain</option></select></label>
+        <label class="th-wide">Sources et droits des images et sons<textarea id="credit" rows="2" maxlength="2000" placeholder="Auteurs, sources, licences…"></textarea></label>
+      </div>
+      <p class="th-help" id="start" hidden>Enregistrez le nom pour commencer par ajouter des documents, des vidéos ou des chansons. Vous pourrez créer les cartes plus tard.</p>
+    </details>
+    <div id="drop-zone">
+      <div class="th-toolbar">
+        <div class="th-line">
+          <h2 id="card-count">Flashcards</h2>
+          <div class="th-actions">
+            <input id="add-images" type="file" accept="image/png,image/jpeg,image/webp" multiple hidden>
+            <button type="button" id="pick-images" data-th-icon="Plus">Ajouter des images</button>
+            <button type="button" id="generate-all" data-th-icon="Volume2" title="Les mots seront envoyés à Google pour générer les voix">Générer les sons manquants</button>
+            <button type="button" id="save" class="primary" data-th-icon="Check">Enregistrer</button>
+          </div>
+        </div>
+        <div class="th-line th-status">
+          <p id="message" role="status" aria-live="polite"></p>
+          <span id="saved-state"></span>
+        </div>
+      </div>
+      <div id="cards" class="th-cards"></div>
+      <button id="empty-images" class="th-drop" type="button">
+        <span data-th-icon="Images">Déposez ou choisissez vos images</span>
+        <small>PNG, JPEG ou WebP · 8 Mo maximum par fichier</small>
+      </button>
+    </div>
+    <div class="th-line th-tools">
+      <p class="th-help">La génération vocale envoie les mots à Google. Vous pouvez aussi importer vos MP3 sur chaque carte.</p>
+      <div class="th-actions">
+        <a id="media" class="button" data-th-icon="FolderOpen" hidden>Toutes les ressources</a>
+        <a id="selection" class="button" data-th-icon="ListChecks" hidden>Sélection pour les jeux et l’impression</a>
+        <a id="export" class="button" data-th-icon="Download" download="theme.zip" hidden>Exporter les cartes</a>
+      </div>
+    </div>
+  </fieldset>
+</main>
+<script src="/themes.js"></script>
+<script src="/atelier.js"></script>
+</body>
+</html>

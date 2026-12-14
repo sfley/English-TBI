@@ -1,1 +1,43 @@
-<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>English TBI · Mes séquences et séances</title><link rel="stylesheet" href="atelier.css"></head><body><header class="top"><div><span class="eyebrow">ENGLISH TBI · MA CLASSE</span><h1>Mes séquences et séances</h1><p>Préparez une fois. Retrouvez vos cartes, vos jeux et vos ressources au moment de faire classe.</p></div><div><a class="button primary" href="/sequence.html">Nouvelle séquence</a> <a class="button" href="/lesson.html">Séance indépendante</a></div></header><main class="dashboard"><p id="message" role="status"></p><div id="content"></div></main><footer>Version locale 2.2 · Vos préparations restent sur cet ordinateur.</footer><script src="curriculum-ui.js"></script><script src="home.js"></script></body></html>
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>English TBI · Préparer</title>
+  <link rel="stylesheet" href="/atelier.css">
+  <link rel="stylesheet" href="/prepare.css">
+</head>
+<body>
+<main class="prep" id="preparation">
+  <a id="back" class="prep-back" href="/" hidden>Toutes les séquences et séances</a>
+  <header class="prep-heading">
+    <h1>Mes séquences et séances</h1>
+    <div class="prep-actions">
+      <a class="button" id="new-free" href="/lesson.html">Séance libre</a>
+      <a class="button primary" id="new-sequence" href="/sequence.html">Nouvelle séquence</a>
+    </div>
+  </header>
+  <p id="message" role="status">Chargement…</p>
+  <section id="drafts" class="prep-drafts" hidden>
+    <h2>Brouillons</h2>
+    <div id="draft-list"></div>
+  </section>
+  <div class="prep-filters" hidden>
+    <label class="prep-search">
+      <input id="search" type="search" placeholder="Rechercher une séance, un thème…" aria-label="Rechercher une séquence, une séance ou un thème">
+    </label>
+    <select id="state" aria-label="Filtrer par état">
+      <option value="">Tous les états</option>
+      <option>À préparer</option>
+      <option>Prête</option>
+      <option>En cours</option>
+      <option>Réalisée</option>
+    </select>
+  </div>
+  <div id="content"></div>
+  <a class="prep-back" id="trash-link" href="/settings.html#trash">Corbeille</a>
+</main>
+<script src="/curriculum-ui.js"></script>
+<script src="/home.js"></script>
+</body>
+</html>

@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>English TBI · En classe</title>
+  <link rel="stylesheet" href="atelier.css">
+  <link rel="stylesheet" href="class.css">
+</head>
+<body class="class-hub">
+  <main class="hub">
+    <h1>En classe</h1>
+    <nav id="modes" aria-label="Choisir une activité"></nav>
+    <p id="hub-message" role="status"></p>
+    <section class="hub-panel" aria-labelledby="hub-heading">
+      <div class="hub-panel-head">
+        <h2 id="hub-heading"></h2>
+        <label id="theme-control">Thème <select id="class-theme"></select></label>
+        <label id="sequence-control" hidden>Séquence <select id="class-sequence">
+          <option value="">Toutes les séances</option>
+          <option value="independent">Séances indépendantes</option>
+        </select></label>
+      </div>
+      <div id="hub-result"></div>
+    </section>
+  </main>
+  <script src="curriculum-ui.js"></script>
+  <script src="class.js"></script>
+</body>
+</html>

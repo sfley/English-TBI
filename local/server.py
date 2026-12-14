@@ -1,5 +1,6 @@
 """Local-only theme workshop. Standard HTTP server; no hosted Python service."""
 import argparse
+from datetime import datetime, timezone
 import base64
 import binascii
 import io
@@ -88,13 +89,15 @@ def build_pack(payload):
     if not isinstance(credit, str) or len(credit) > 2000:
         raise ValueError('Crédits : 2 000 caractères maximum.')
     cards = payload.get('cards')
-    if not isinstance(cards, list) or not 2 <= len(cards) <= 60:
+    minimum = 0 if payload.get('allow_partial') is True else 2
+    if not isinstance(cards, list) or not minimum <= len(cards) <= 60:
         raise ValueError('Prévoyez de 2 à 60 cartes pour utiliser les sept activités.')
     theme_id = payload.get('id') or uuid.uuid4().hex
     if not isinstance(theme_id, str) or not ID.fullmatch(theme_id):
         raise ValueError('Identifiant de thème invalide.')
     manifest = {'format': 'english-tbi-theme', 'version': 1, 'id': theme_id,
                 'name': name, 'credit': credit, 'cards': []}
+    if len(cards) < 2: manifest['allow_partial'] = True
     output = io.BytesIO()
     with zipfile.ZipFile(output, 'w', zipfile.ZIP_DEFLATED) as archive:
         for card in cards:
@@ -132,9 +135,9 @@ def read_pack(data):
             if not isinstance(manifest, dict) or manifest.get('format') != 'english-tbi-theme' or manifest.get('version') != 1:
                 raise ValueError('Ce ZIP n’est pas un thème English TBI version 1.')
             cards = manifest.get('cards')
-            if not isinstance(cards, list) or not 2 <= len(cards) <= 60:
+            if not isinstance(cards, list) or not (0 if manifest.get('allow_partial') is True else 2) <= len(cards) <= 60:
                 raise ValueError('Le thème doit contenir de 2 à 60 cartes.')
-            payload = {'id': manifest.get('id'), 'name': manifest.get('name'), 'credit': manifest.get('credit', ''), 'cards': []}
+            payload = {'allow_partial':manifest.get('allow_partial') is True,'id': manifest.get('id'), 'name': manifest.get('name'), 'credit': manifest.get('credit', ''), 'cards': []}
             for card in cards:
                 if not isinstance(card, dict):
                     raise ValueError('Carte invalide.')
@@ -216,7 +219,7 @@ class WorkshopServer(ThreadingHTTPServer):
         if not self.cards_file.exists():
             self.cards_file.write_bytes((ROOT/'cards.js').read_bytes())
         self.token = secrets.token_urlsafe(32)
-        self.write_lock = threading.Lock()
+        self.write_lock = threading.RLock()
         self.tts_lock = threading.Lock()
         self.migration_warnings = []
         self.curriculum = Curriculum(self, build_pack, atomic_files)
@@ -258,7 +261,7 @@ class WorkshopServer(ThreadingHTTPServer):
             atomic_files(updates)
 
     def path_for(self, tid):
-        if not ID.fullmatch(tid):
+        if not isinstance(tid,str) or not ID.fullmatch(tid):
             raise ValueError('Identifiant invalide.')
         return self.data_dir / (tid+'.zip')
 
@@ -292,7 +295,7 @@ class WorkshopServer(ThreadingHTTPServer):
             script = script[:a] + script[b:]
         return script.rstrip()+'\n\n'+LAYOUT_BEGIN+'\nObject.assign(window.CARD_SETS, '+json.dumps(entries, ensure_ascii=False, indent=2)+');\nwindow.THEME_NAMES = '+json.dumps(labels,ensure_ascii=False)+';\n'+LAYOUT_END+'\n'
 
-    def store(self, manifest, data):
+    def store(self, manifest, data, extra=None):
         target = self.path_for(manifest['id'])
         with self.write_lock:
             old = next((m for m in self.manifests() if m['id'] == manifest['id']), None)
@@ -300,7 +303,7 @@ class WorkshopServer(ThreadingHTTPServer):
             if old and old.get('builtin_key'):
                 manifest['builtin_key'] = old['builtin_key']
             if not folder:
-                occupied = set()
+                occupied = {m['folder'].casefold() for m in self.manifests() if m.get('folder')}
                 for root in {ROOT, self.project_dir}:
                     for kind in ['flashcards', 'audio']:
                         if (root/kind).exists():
@@ -317,7 +320,7 @@ class WorkshopServer(ThreadingHTTPServer):
             # Human-readable filenames; never overwrite an unowned existing file.
             owned = {c.get('file') for c in old['cards']} if old else set()
             used = set()
-            updates = {}
+            updates = dict(extra or {})
             with zipfile.ZipFile(io.BytesIO(data)) as archive:
                 for card in manifest['cards']:
                     filename = base = slug(card['label'])
@@ -363,7 +366,7 @@ class WorkshopServer(ThreadingHTTPServer):
                 self.migration_warnings.append(f'{file.name} : migration impossible, archive conservée.')
 
     def session_data(self, tid):
-        self.path_for(tid).read_bytes()
+        if not self.path_for(tid).is_file(): raise ValueError('Thème introuvable.')
         file = self.data_dir/'seances'/(tid+'.json')
         try:
             data = json.loads(file.read_text(encoding='utf-8'))
@@ -377,13 +380,137 @@ class WorkshopServer(ThreadingHTTPServer):
         filtered = [c for c in cards if c.get('file',c['id']) in selected]
         return filtered if len(filtered) >= 2 else cards
 
+    def archive_path(self, tid):
+        return self.data_dir/'archives'/self.path_for(tid).with_suffix('.json').name
+
+    def theme_action(self, payload):
+        tid = payload['id']
+        source = self.path_for(tid)
+        with zipfile.ZipFile(source) as archive:
+            original = json.loads(archive.read('manifest.json'))
+        action = payload['action']
+        if action == 'delete':
+            # Leave referenced media and card IDs available for earlier lessons.
+            atomic_files({self.archive_path(tid):json.dumps({'title':original['name']}).encode()})
+            return {'id':tid}
+        if action != 'duplicate':
+            raise ValueError('Action inconnue.')
+        manifest, data = read_pack(source.read_bytes())
+        new = uuid.uuid4().hex
+        manifest.update(id=new, name=manifest['name'][:72]+' — copie')
+        extras = {}
+        session = self.session_data(tid)
+        session.update(theme_library=True)
+        for r in session.get('resources',[]):
+            if r.get('theme_id'): r['theme_id']=new
+        # The source files are immutable and can be shared across themes.
+        extras[self.data_dir/'seances'/(new+'.json')] = json.dumps(session,ensure_ascii=False).encode()
+        self.store(manifest,data,extras)
+        return {'id':new}
+
+    def resource_action(self,payload):
+        tid = payload['theme']
+        session = self.session_data(tid)
+        items = session['resources']
+        index = next((i for i,r in enumerate(items) if r['url']==payload['url']),None)
+        if index is None:raise ValueError('Ressource introuvable. Rechargez la page.')
+        extras={}
+        if payload['action']=='delete':
+            ident=uuid.uuid4().hex
+            extras[self.data_dir/'retraits'/(ident+'.json')]=json.dumps({
+                'theme':tid,'resource':items.pop(index),'index':index}).encode()
+        elif payload['action']=='edit':
+            updated={**items[index],**{k:payload[k] for k in ('title','kind','notes') if k in payload}}
+            items[index]=self.curriculum.resources([updated])[0]
+        else: raise ValueError('Action inconnue.')
+        session['theme_library']=True
+        extras[self.data_dir/'seances'/(tid+'.json')]=json.dumps(session,ensure_ascii=False).encode()
+        atomic_files(extras)
+        return session
+
+    def trash_items(self):
+        items=self.curriculum.trash()
+        for folder,kind in [('archives','themes'),('retraits','resources')]:
+            for path in (self.data_dir/folder).glob('*.json'):
+                item=json.loads(path.read_text('utf-8'))
+                items.append({'trash_id':path.stem, 'kind':kind,
+                              'title':item['title'] if kind=='themes' else item['resource']['title']})
+        return items
+
+    def restore_item(self, payload):
+        kind=payload['kind']
+        tid=payload['trash_id']
+        if not isinstance(tid,str) or not ID.fullmatch(tid): raise ValueError('Référence invalide.')
+        if kind=='themes':
+            self.path_for(tid).stat()
+            self.archive_path(tid).unlink()
+        elif kind=='resources':
+            path=self.data_dir/'retraits'/(tid+'.json')
+            item=json.loads(path.read_text('utf-8'))
+            tid=item['theme']
+            data=self.session_data(tid)
+            if item['resource'] not in data['resources']:
+                data['resources'].insert(item['index'],item['resource'])
+            atomic_files({self.data_dir/'seances'/(tid+'.json'):json.dumps(data).encode()},remove=[path])
+        else:
+            return self.curriculum.restore(tid)
+        return {'restored':True,'id':tid}
+
+    def preferences(self):
+        path=self.data_dir/'preferences.json'
+        try:
+            data=json.loads(path.read_text('utf-8'))
+            if isinstance(data,dict): return data
+        except (OSError,ValueError):pass
+        return {}
+
+    def update_preferences(self,payload):
+        prefs=self.preferences()
+        if 'favorite' in payload:
+            url=text(payload['favorite'],3000,'Ressource')
+            favorites=set(prefs.get('favorites',[]))
+            (favorites.add if payload.get('on') else favorites.discard)(url)
+            prefs['favorites']=sorted(favorites)
+        if payload.get('accent') in ['co.uk','com']:prefs['accent']=payload['accent']
+        atomic_files({self.data_dir/'preferences.json':json.dumps(prefs).encode()})
+        return prefs
+
+    def draft_path(self,key):
+        if not isinstance(key,str) or not re.fullmatch(r'(lesson|sequence)-(new|[a-f0-9]{32})',key):
+            raise ValueError('Brouillon invalide.')
+        return self.data_dir/'brouillons'/(key+'.json')
+
+    def list_drafts(self):
+        result=[]
+        for path in (self.data_dir/'brouillons').glob('*.json'):
+            try:
+                payload=json.loads(path.read_text('utf-8'))
+                result.append({'key':path.stem,'title':payload.get('title','') or 'Sans titre',
+                               'updated':datetime.fromtimestamp(path.stat().st_mtime,timezone.utc).isoformat()})
+            except (OSError,ValueError,AttributeError):continue
+        return sorted(result,key=lambda d:d['updated'],reverse=True)
+
+    def write_draft(self,payload):
+        draft=self.draft_path(payload['key'])
+        body=payload['payload']
+        if body is None:draft.unlink(missing_ok=True)
+        else:
+            if not isinstance(body,dict):raise ValueError('Brouillon invalide.')
+            raw=json.dumps(body,ensure_ascii=False).encode()
+            if len(raw)>2*1024*1024:raise ValueError('Brouillon trop volumineux.')
+            atomic_files({draft:raw})
+        return {'saved':True}
+
+
     def catalog(self):
         themes, warnings = [], list(self.migration_warnings)
         valid = {m['id']:m for m in self.manifests()}
         for file in sorted(self.data_dir.glob('*.zip')):
             m = valid.get(file.stem)
             if m:
-                themes.append({'id':file.stem, 'name':m['name'], 'count':len(m['cards']), 'folder':m.get('folder'),'key':theme_key(m),'builtin':bool(m.get('builtin_key'))})
+                if self.archive_path(file.stem).exists(): continue
+                covers = ['/themes/'+file.stem+'/'+c['image'] for c in m['cards'][:3]]
+                themes.append({'id':file.stem,'covers':covers,'resources':self.session_data(file.stem).get('resources',[]), 'name':m['name'], 'count':len(m['cards']), 'folder':m.get('folder'),'key':theme_key(m),'builtin':bool(m.get('builtin_key'))})
             else:
                 warnings.append(f'{file.name} est illisible ; fichier conservé pour récupération.')
         return themes, warnings
@@ -406,6 +533,8 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header('Cache-Control', 'no-store')
         self.send_header('X-Content-Type-Options', 'nosniff')
         self.send_header('Referrer-Policy', 'no-referrer')
+        self.send_header('X-Frame-Options', 'SAMEORIGIN')
+        self.send_header('Cross-Origin-Resource-Policy', 'same-origin')
         if filename: self.send_header('Content-Disposition', f'attachment; filename="{filename}"')
         self.end_headers()
         self.wfile.write(body)
@@ -416,6 +545,15 @@ class Handler(BaseHTTPRequestHandler):
         try:
             if path == '/api/session':
                 return self.send({'token':self.server.token})
+            if path == '/preferences.js':
+                return self.send('window.EnglishPreferences='+json.dumps(self.server.preferences())+';', 'text/javascript; charset=utf-8')
+            if path == '/api/drafts':
+                return self.send({'drafts':self.server.list_drafts()})
+            if path.startswith('/api/drafts/'):
+                draft=self.server.draft_path(path.split('/')[-1])
+                return self.send({'payload':json.loads(draft.read_text('utf-8')) if draft.is_file() else None})
+            if path == '/api/trash':
+                return self.send({'items':self.server.trash_items()})
             if path == '/api/curriculum':
                 return self.send(self.server.curriculum.listing())
             if path.startswith('/api/curriculum/'):
@@ -449,7 +587,7 @@ class Handler(BaseHTTPRequestHandler):
                     return self.send(m)
             if path.startswith('/themes/'):
                 _, _, tid, kind, asset = path.split('/')
-                if kind not in ['images','audio'] or not re.fullmatch(r'[a-f0-9]{32}\.(png|mp3)',asset):
+                if kind not in ['images','audio'] or not re.fullmatch(r'[a-z0-9-]+\.(png|mp3)',asset):
                     raise ValueError('Ressource invalide.')
                 with zipfile.ZipFile(self.server.path_for(tid)) as z: data=z.read(kind+'/'+asset)
                 return self.send(data, 'image/png' if kind=='images' else 'audio/mpeg')
@@ -460,14 +598,21 @@ class Handler(BaseHTTPRequestHandler):
                     key=lesson['key']
                     cards=[{'id':c['id'],'label':c['label'],'img':c['image'],'audio':c['audio']} for c in lesson['cards']]
                     return self.send('window.CARD_SETS = '+json.dumps({key:cards})+';window.DEFAULT_CONFIG = '+json.dumps({'set':key})+';window.ACTIVE_LESSON = '+json.dumps({k:lesson[k] for k in ['id','title','key','sequence_id','card_count']})+';', 'text/javascript; charset=utf-8')
-                script = self.server.cards_file.read_text(encoding='utf-8')
-                ids = {}
+                # Read live data from the packs. A restored collection can be
+                # played immediately, even when the static site is unchanged.
+                sets, names, ids = {}, {}, {}
                 for m in self.server.manifests():
+                    tid = m['id']
+                    if len(m['cards']) < 2 or self.server.archive_path(tid).exists():
+                        continue
                     key = theme_key(m)
-                    ids[key] = m['id']
-                    labels = [c['id'] for c in self.server.selected_cards(m['id'],m['cards'])]
-                    script += '\nwindow.CARD_SETS['+json.dumps(key)+'] = window.CARD_SETS['+json.dumps(key)+'].filter(c => '+json.dumps(labels)+'.includes(c.id));'
-                script += '\nwindow.THEME_IDS = '+json.dumps(ids)+';'
+                    ids[key], names[key] = tid, m['name']
+                    media = '/themes/'+tid+'/'
+                    sets[key] = [{'id':c['id'], 'label':c['label'], 'img':media+c['image'],
+                                  'audio':media+c['audio']} for c in self.server.selected_cards(tid,m['cards'])]
+                config = {'set':next(iter(sets),''), 'language':'en','showLabel':True,'sound':True}
+                script = ''.join('window.'+key+' = '+json.dumps(value)+';\n' for key,value in
+                                 [('CARD_SETS',sets), ('THEME_NAMES',names), ('THEME_IDS',ids), ('DEFAULT_CONFIG',config)])
                 return self.send(script, 'text/javascript; charset=utf-8')
             if path in ['/', '/index.html']:
                 file=ROOT/'local/web/home.html'
@@ -485,18 +630,33 @@ class Handler(BaseHTTPRequestHandler):
                 resolved = file.relative_to(ROOT).as_posix()
                 if not (resolved in ['index.html','styles.css','cards.js'] or any(file.is_relative_to(ROOT/d) for d in ['js','audio','flashcards'])):
                     raise ValueError('Chemin interdit.')
-            elif path in ['/atelier.js','/atelier.css','/print.html','/print.js','/print.css','/session.html','/session.js','/common.css','/navigation.js','/home.js','/home.html','/lesson.html','/lesson.js','/sequence.html','/sequence.js','/run.html','/run.js','/curriculum-ui.js','/themes.html']:
-                file=ROOT/'local/web'/('index.html' if path=='/themes.html' else path[1:])
+            elif path == '/themes.html':
+                query = parse_qs(urlsplit(self.path).query)
+                file = ROOT/'local/web'/('index.html' if 'new' in query or 'theme' in query else 'themes.html')
+            elif re.fullmatch(r'/[a-z][a-z0-9-]*\.(css|js|html|woff2)',path):
+                file = ROOT/'local/web'/path[1:]
             elif path=='/favicon.ico': return self.send(b'',status=204)
             else: return self.send({'error':'Page introuvable.'},status=404)
             data=file.read_bytes()
             if file.suffix == '.html':
-                data=data.replace(b'</head>',b'<link rel="stylesheet" href="/common.css"><script src="/navigation.js" defer></script></head>')
+                # Shared components are ready before the page-specific scripts.
+                shared = (b'<link rel="stylesheet" href="/common.css">'
+                          b'<script src="/icons.js"></script><script src="/preferences.js"></script>'
+                          b'<script src="/shared.js"></script><script src="/navigation.js" defer></script>')
+                # Load the page stylesheet after the common design tokens.
+                data = data.replace(b'</head>', shared+b'</head>')
+                for name in ('class','run','themes','lesson','prepare','print','settings'):
+                    for base in ('','/'):
+                        link = f'<link rel="stylesheet" href="{base}{name}.css">'.encode()
+                        if link in data: data=data.replace(link,b'').replace(b'</head>',link+b'</head>')
             if path in ['/app/','/app/index.html']:
                 lesson=parse_qs(urlsplit(self.path).query).get('lesson',[None])[0]
                 if lesson:
-                    self.server.curriculum.get('lessons',lesson)
+                    if not self.server.curriculum.get('lessons',lesson).get('card_count'):
+                        return self.send('Cette séance ne comporte aucune carte.', 'text/plain; charset=utf-8', status=400)
                     data=data.replace(b'src="cards.js"', ('src="cards.js?lesson='+lesson+'"').encode())
+                elif not any(t['count']>=2 for t in self.server.catalog()[0]):
+                    return self.send('<meta charset="utf-8"><p>Ajoutez deux cartes pour jouer.</p><a href="/themes.html">Mes thèmes</a>', 'text/html; charset=utf-8')
                 data=data.replace(b'<body>',b'<body class="local-app">')
                 data=data.replace(b'</header>', b'<p><a href="/" style="color:inherit">Atelier de th\xc3\xa8mes</a></p></header>',1)
             mime = {'.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8',
@@ -510,14 +670,38 @@ class Handler(BaseHTTPRequestHandler):
             return self.send({'error':'Rechargez l’atelier avant de réessayer.'},status=403)
         try:
             length=int(self.headers.get('Content-Length','0'))
+            path=urlsplit(self.path).path
+            if path in ['/api/backup', '/api/restore-backup']:
+                import backup
+                if not 0 < length <= 256 * 1024 * 1024: raise ValueError('Sauvegarde vide ou supérieure à 256 Mo.')
+                raw=self.rfile.read(length)
+                with self.server.write_lock:
+                    if path=='/api/backup':
+                        data=backup.export(self.server)
+                        name=datetime.now().strftime('English-TBI-%Y-%m-%d-%H%M.zip')
+                        return self.send(data, 'application/zip',filename=name)
+                    result=backup.restore(self.server,raw)
+                    self.server.token=secrets.token_urlsafe(32)
+                    return self.send(result)
             if not 0 < length <= MAX_BODY: raise ValueError('Envoi vide ou trop volumineux (64 Mo maximum).')
             raw=self.rfile.read(length)
-            path=urlsplit(self.path).path
+            if path in ['/api/theme-action','/api/resource-action','/api/drafts','/api/preferences','/api/restore']:
+                with self.server.write_lock:
+                    payload=json.loads(raw)
+                    if not isinstance(payload,dict):raise ValueError('Requête invalide.')
+                    if path=='/api/theme-action': result=self.server.theme_action(payload)
+                    elif path=='/api/resource-action': result=self.server.resource_action(payload)
+                    elif path=='/api/preferences': result=self.server.update_preferences(payload)
+                    elif path=='/api/restore': result=self.server.restore_item(payload)
+                    else: result=self.server.write_draft(payload)
+                return self.send(result)
             if path.startswith('/api/curriculum/'):
                 kind=path.rsplit('/',1)[-1]
                 with self.server.write_lock:
                     payload=json.loads(raw)
                     if kind=='delete':result=self.server.curriculum.delete(payload['kind'],payload['id'])
+                    elif kind=='progress':result=self.server.curriculum.progress(payload['id'],payload['index'],payload.get('done',False))
+                    elif kind=='duplicate' and payload.get('kind')=='sequences':result=self.server.curriculum.duplicate_sequence(payload['id'])
                     elif kind=='duplicate':result=self.server.curriculum.duplicate(payload['id'])
                     elif kind=='reorder':result=self.server.curriculum.reorder(payload.get('sequence_id'),payload.get('ids'))
                     else:result=self.server.curriculum.save(kind,payload)
@@ -591,7 +775,7 @@ class Handler(BaseHTTPRequestHandler):
                     return self.send({'error':'La voix n’a pas pu être générée. Vérifiez Internet ou importez un MP3. Vos cartes restent dans l’atelier.'},status=502)
                 finally: self.server.tts_lock.release()
             return self.send({'error':'Action inconnue.'},status=404)
-        except (ValueError, TypeError, AttributeError, KeyError, json.JSONDecodeError) as exc:
+        except (ValueError, TypeError, AttributeError, KeyError, zipfile.BadZipFile, json.JSONDecodeError) as exc:
             return self.send({'error':str(exc)},status=400)
         except OSError:
             return self.send({'error':'Écriture impossible. Vérifiez l’espace disque et les droits du dossier donnees_locales.'},status=500)
@@ -605,9 +789,9 @@ def main():
     args=parser.parse_args()
     server=WorkshopServer(args.port,args.data_dir)
     url=f'http://127.0.0.1:{server.server_port}/'
-    print('English TBI local : '+url,flush=True)
+    print('English TBI local : '+url+'themes.html',flush=True)
     print('Laissez cette fenêtre ouverte. Fermez-la pour arrêter l’application.',flush=True)
-    if not args.no_browser: webbrowser.open(url)
+    if not args.no_browser: webbrowser.open(url+'themes.html')
     try: server.serve_forever()
     except KeyboardInterrupt: pass
     finally: server.server_close()

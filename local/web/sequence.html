@@ -1,1 +1,57 @@
-<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>English TBI · Préparer une séquence</title><link rel="stylesheet" href="atelier.css"></head><body><header class="top"><div><span class="eyebrow">PRÉPARER</span><h1>Ma séquence</h1></div></header><main class="document-layout"><form id="editor" class="editor"><fieldset id="editor-fields" disabled><label>Titre de la séquence<input id="title" maxlength="120" required placeholder="Feelings — CP / CE1"></label><label>Niveau<input id="level" maxlength="80" placeholder="CP / CE1"></label><label>Objectif commun<textarea id="objective" maxlength="2000" rows="3"></textarea></label><label>État<select id="status"><option>À préparer</option><option>Prête</option><option>Réalisée</option></select></label><label>Notes de préparation<textarea id="notes" maxlength="10000" rows="4"></textarea></label><h2>Ressources communes</h2><p>Les séances de cette séquence retrouveront ces ressources, dans l’ordre choisi.</p><div id="resources"></div><div class="actions"><button class="primary" id="save">Enregistrer la séquence</button><a class="button" href="/">Retour à l’accueil</a></div><p id="message" role="status"></p></fieldset></form></main><script src="curriculum-ui.js"></script><script src="sequence.js"></script></body></html>
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>English TBI · Préparer une séquence</title>
+  <link rel="stylesheet" href="/atelier.css">
+  <link rel="stylesheet" href="/prepare.css">
+</head>
+<body>
+<main class="prep" id="sequence-editor">
+  <a id="back" class="prep-back" href="/">Mes séquences et séances</a>
+  <header class="prep-heading"><h1 id="page-title">Nouvelle séquence</h1></header>
+  <p id="message" role="status">Chargement…</p>
+  <section id="existing-draft" class="prep-drafts" hidden>
+    <h2>Un brouillon est disponible</h2>
+    <div class="prep-actions">
+      <a class="button primary" id="recover">Reprendre le brouillon</a>
+      <button id="discard" type="button">Supprimer le brouillon</button>
+    </div>
+  </section>
+  <form id="editor">
+    <fieldset id="editor-fields" disabled>
+      <div class="prep-grid">
+        <section class="prep-panel">
+          <h2>Ma séquence</h2>
+          <label>Titre de la séquence
+            <input id="title" maxlength="120" required placeholder="How do you feel?">
+          </label>
+          <div class="prep-pair">
+            <label>Niveau<input id="level" maxlength="80" placeholder="CP / CE1"></label>
+            <label>État des séances<output id="status" class="prep-status" title="Calculé automatiquement à partir des séances">À préparer</output></label>
+          </div>
+          <label>Thème principal<select id="sequence-theme">
+            <option value="">Aucun thème par défaut</option>
+          </select></label>
+          <p class="prep-note">Les nouvelles séances proposeront ce thème en premier.</p>
+          <label>Objectif commun<textarea id="objective" maxlength="2000" rows="3" placeholder="Exprimer une émotion et interroger un camarade."></textarea></label>
+          <label>Notes de préparation<textarea id="notes" maxlength="10000" rows="3"></textarea></label>
+        </section>
+        <section class="prep-panel">
+          <h2>Ressources communes</h2>
+          <p class="prep-note">Toutes les séances de cette séquence partageront les ressources retenues, dans cet ordre.</p>
+          <div id="resources"></div>
+        </section>
+      </div>
+      <div class="prep-save">
+        <p id="draft-note" class="prep-note" role="status"></p>
+        <button type="submit" class="primary" id="save">Enregistrer la séquence</button>
+      </div>
+    </fieldset>
+  </form>
+</main>
+<script src="/curriculum-ui.js"></script>
+<script src="/sequence.js"></script>
+</body>
+</html>

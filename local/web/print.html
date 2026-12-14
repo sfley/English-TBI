@@ -1,6 +1,96 @@
-<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>English TBI · Imprimer</title><link rel="stylesheet" href="print.css"></head><body>
-<header class="toolbar"><a href="/">← Retour à l’atelier</a><h1>Flashcards et loto à imprimer</h1><p>Préparez vos feuilles A4, puis imprimez ou choisissez « Enregistrer au format PDF » dans la fenêtre d’impression.</p>
-<div class="settings"><label>Thème<select id="theme"></select></label><label>Support<select id="kind"><option value="cards">Flashcards à découper</option><option value="bingo">Grilles de loto</option></select></label><label id="layout-settings">Format flashcards<select id="layout"><option value="class" selected>Par série · une sélection par élève</option><option value="image">Par planche · une image répétée</option><option value="large">Grandes cartes collectives</option></select></label><label id="sets-settings"><span id="quantity-label">Nombre de séries</span><input id="sets" type="number" min="1" max="40" value="2"></label><label id="cards-settings" hidden>Cartes par page<select id="per-page"><option>2</option><option>4</option><option selected>6</option><option>8</option></select></label><label id="bingo-settings" hidden>Cases par grille<select id="grid-size"><option value="2,2">4 cases (2 × 2)</option><option value="3,2" selected>6 cases (3 × 2)</option><option value="3,3">9 cases (3 × 3)</option></select></label><label id="quantity-settings" hidden>Nombre de grilles<input id="quantity" type="number" min="1" max="30" value="6"></label><label class="checkbox"><input id="show-label" type="checkbox" checked>Afficher les mots</label></div><label id="image-settings" hidden>Image à imprimer<select id="image"></select></label><p id="selection-note"></p>
-<p id="bingo-help" hidden>Pour le loto, les cartes d’appel sont les flashcards du même thème. Chaque grille contient des images distinctes ; les grilles générées sont différentes entre elles.</p>
-<button id="generate">Préparer les pages</button> <button id="print" disabled>Imprimer / Enregistrer en PDF</button><p id="status" role="status"></p></header>
-<main id="preview" aria-label="Aperçu des pages à imprimer"></main><script src="print.js"></script></body></html>
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>English TBI · Imprimer</title>
+  <link rel="stylesheet" href="print.css">
+</head>
+<body>
+<main id="printing">
+  <section class="print-panel" aria-labelledby="print-title">
+    <h1 id="print-title">Imprimer</h1>
+    <div class="print-source" role="group" aria-label="Source des supports">
+      <button id="theme-source" data-icon="Layers" aria-pressed="true">Thème</button>
+      <button id="lesson-source" data-icon="BookOpen" aria-pressed="false">Séance</button>
+    </div>
+    <select id="theme" aria-label="Choisir le thème ou la séance"></select>
+    <fieldset id="options" disabled>
+      <label>Support
+        <select id="kind">
+          <option value="cards">Flashcards à découper</option>
+          <option value="bingo">Grilles de loto</option>
+          <option value="plan">Fiche de préparation</option>
+        </select>
+      </label>
+      <div id="selection" class="summary-row">
+        <span id="selection-note"></span>
+        <button id="edit-selection" aria-haspopup="dialog">Sélectionner</button>
+      </div>
+      <label id="layout-settings">Disposition
+        <select id="layout">
+          <option value="class">Par série · une série par élève</option>
+          <option value="image">Par planche · une image répétée</option>
+          <option value="large">Grandes cartes collectives</option>
+        </select>
+      </label>
+      <label id="image-settings" hidden>Image à imprimer<select id="image"></select></label>
+      <label id="sets-settings" class="summary-row">
+        <span id="quantity-label">Nombre d’élèves</span>
+        <input id="sets" type="number" min="1" max="40" value="2">
+      </label>
+      <label id="cards-settings" hidden>Cartes par page
+        <select id="per-page"><option>2</option><option>4</option><option selected>6</option><option>8</option></select>
+      </label>
+      <label id="bingo-settings" hidden>Cases par grille
+        <select id="grid-size">
+          <option value="2,2">4 cases (2 × 2)</option>
+          <option value="3,2" selected>6 cases (3 × 2)</option>
+          <option value="3,3">9 cases (3 × 3)</option>
+        </select>
+      </label>
+      <label id="quantity-settings" class="summary-row" hidden>Nombre de grilles
+        <input id="quantity" type="number" min="1" max="30" value="6">
+      </label>
+      <label id="words-settings" class="print-check"><input id="show-label" type="checkbox" checked>Afficher les mots</label>
+      <label id="notes-settings" class="print-check" hidden><input id="show-notes" type="checkbox">Inclure mes notes personnelles</label>
+      <button id="generate" data-icon="Shuffle" hidden>Mélanger les grilles</button>
+    </fieldset>
+    <p id="status" role="status" aria-live="polite"></p>
+    <button id="print" class="primary" data-icon="Printer" disabled>Imprimer / Enregistrer en PDF</button>
+    <p class="print-hint">Papier A4 en portrait, échelle 100 %. Désactivez les en-têtes et pieds de page du navigateur.</p>
+    <a id="origin" hidden></a>
+  </section>
+  <section class="print-display" aria-label="Aperçu avant impression">
+    <div class="print-pager">
+      <h2>Aperçu A4</h2>
+      <button id="previous" data-icon="ChevronLeft" aria-label="Page précédente" disabled>‹</button>
+      <span id="counter" aria-live="polite">—</span>
+      <button id="next" data-icon="ChevronRight" aria-label="Page suivante" disabled>›</button>
+      <button id="zoom" data-icon="Maximize" aria-label="Agrandir l’aperçu" aria-pressed="false" disabled>+</button>
+    </div>
+    <div id="stage-print">
+      <div id="preview"></div>
+      <p id="empty">Chargement…</p>
+    </div>
+  </section>
+</main>
+<dialog id="picker" aria-labelledby="picker-title">
+  <form method="dialog">
+    <h2 id="picker-title">Cartes à imprimer</h2>
+    <p class="print-hint">Cette sélection s’applique uniquement à l’impression.</p>
+    <div class="picker-bar">
+      <button type="button" id="all">Toutes</button>
+      <button type="button" id="none">Aucune</button>
+      <strong id="total" role="status"></strong>
+    </div>
+    <div id="pictures"></div>
+    <div class="picker-bar">
+      <button value="cancel">Annuler</button>
+      <button value="confirm" id="confirm" class="primary">Appliquer</button>
+    </div>
+  </form>
+</dialog>
+<script src="print.js"></script>
+</body>
+</html>

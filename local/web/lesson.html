@@ -1,1 +1,105 @@
-<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>English TBI · Préparer une séance</title><link rel="stylesheet" href="atelier.css"></head><body><header class="top"><div><span class="eyebrow">PRÉPARER</span><h1>Ma séance</h1></div></header><main class="document-layout"><form id="editor" class="editor"><fieldset id="editor-fields" disabled><div class="metadata"><label>Nom de la séance<input id="title" maxlength="120" required placeholder="Feelings — Découverte"></label><label>Séquence<select id="sequence"><option value="">Séance indépendante</option></select></label></div><div class="metadata"><label>Ordre dans la séquence<input id="position" type="number" min="0" max="999" value="1"></label><label>Durée indicative (minutes)<input id="duration" type="number" min="1" max="180" value="20"></label></div><label>État<select id="status"><option>À préparer</option><option>Prête</option><option>Réalisée</option></select></label><label>Objectif<textarea id="objective" rows="2" maxlength="2000"></textarea></label><label>Consigne pour la classe<textarea id="instructions" rows="2" maxlength="5000"></textarea></label><h2>Cartes de la séance</h2><p>Les cartes cochées seront enregistrées avec leurs images et leurs sons. Aucun nouveau tirage au lancement. Les modifications du thème ne seront reprises qu’au prochain enregistrement de la séance. Décochez l’actualisation pour garder les anciens fichiers à sélection identique.</p><div class="lesson-actions"><select id="bank" aria-label="Thème à ajouter"></select><button id="add-theme" type="button">Ajouter ce thème</button></div><div id="sources"></div><p id="count"></p><label class="inline-check"><input id="refresh" checked type="checkbox">Actualiser les images et sons depuis les thèmes à l’enregistrement</label><h2>Ressources de cette séance</h2><p>Choisissez des ressources du thème et utilisez les flèches pour les ordonner. Les ressources communes de la séquence s’afficheront également.</p><div id="resources"></div><label>Notes personnelles<textarea id="notes" rows="3" maxlength="10000"></textarea></label><div class="actions"><button id="save" class="primary">Enregistrer la séance</button><a class="button" href="/">Retour à l’accueil</a></div><p id="message" role="status"></p></fieldset></form></main><script src="curriculum-ui.js"></script><script src="lesson.js"></script></body></html>
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>English TBI · Préparer une séance</title>
+  <link rel="stylesheet" href="atelier.css">
+  <link rel="stylesheet" href="lesson.css">
+</head>
+<body class="lesson-page">
+<main id="lesson-page">
+  <div class="ls-bar">
+    <a id="back" href="/"><span data-icon="ArrowLeft"></span>Mes préparations</a>
+    <div class="ls-status"><span id="progress" role="status">Ouverture…</span><span id="autosave"></span></div>
+  </div>
+  <p id="message" role="alert"></p>
+  <form id="editor" novalidate>
+    <fieldset id="editor-fields" disabled>
+      <section id="lesson-details" aria-label="Informations de la séance">
+        <div class="ls-head">
+          <h1><input id="title" maxlength="120" required autocomplete="off" placeholder="Nom de la séance" aria-label="Nom de la séance"></h1>
+          <div class="ls-row">
+            <select id="sequence" aria-label="Séquence"><option value="">Séance indépendante</option></select>
+            <label id="position-box" class="ls-row" hidden>Ordre <input id="position" type="number" min="0" max="999" value="1"></label>
+          </div>
+        </div>
+        <div class="ls-duo">
+          <label>Objectif<textarea id="objective" rows="1" maxlength="2000" placeholder="Ce que les élèves vont apprendre"></textarea></label>
+          <label>Consigne en classe<textarea id="instructions" rows="1" maxlength="5000" placeholder="Ce que les élèves vont faire"></textarea></label>
+        </div>
+      </section>
+      <div class="ls-columns">
+        <section class="ls-panel" aria-labelledby="library-title">
+          <div class="ls-panel-head">
+            <h2 id="library-title">Ressources</h2>
+            <select id="bank" aria-label="Thème des ressources"></select>
+          </div>
+          <nav id="library-tabs" aria-label="Choisir le type de ressource">
+            <button type="button" data-tab="sources" aria-pressed="true"><span data-icon="Images"></span>Flashcards</button>
+            <button type="button" data-tab="resources" aria-pressed="false"><span data-icon="FolderOpen"></span>Supports</button>
+            <button type="button" data-tab="games" aria-pressed="false"><span data-icon="Gamepad2"></span>Jeux</button>
+          </nav>
+          <div id="sources">
+            <div class="ls-picks">
+              <button type="button" id="all">Toutes</button>
+              <button type="button" id="none">Aucune</button>
+              <div class="ls-pick">
+                <input id="number" type="number" min="1" value="6" aria-label="Nombre de cartes à tirer">
+                <button type="button" id="choose"><span data-icon="Shuffle"></span>Tirage</button>
+              </div>
+            </div>
+            <div id="card-grid"></div>
+            <div class="ls-between ls-card-foot">
+              <span id="count"></span>
+              <button id="add-cards" type="button"><span data-icon="Plus"></span>Étape flashcards</button>
+            </div>
+            <div id="selected-themes" class="ls-row"></div>
+            <details id="card-options"><summary>Images et sons</summary>
+              <label class="ls-check"><input id="refresh" checked type="checkbox">Actualiser les images et sons depuis les thèmes à l’enregistrement</label>
+              <p>Décochez cette option pour conserver la copie précédente à sélection identique.</p>
+            </details>
+          </div>
+          <div id="resources" hidden></div>
+          <div id="games" hidden></div>
+          <a id="manage" class="ls-manage" target="_blank" rel="noopener" href="/themes.html">Gérer le thème dans un autre onglet <span data-icon="ExternalLink"></span></a>
+        </section>
+
+        <section class="ls-panel" aria-labelledby="order-title">
+          <div class="ls-panel-head">
+            <h2 id="order-title">Déroulé de la séance</h2>
+            <div class="ls-time"><span data-icon="Clock3"></span><output id="duration" aria-label="Durée totale">0 min</output></div>
+          </div>
+          <ol id="steps"></ol>
+          <div class="ls-extras">
+            <span>Autres étapes</span>
+            <div class="ls-row">
+              <button type="button" data-extra="oral"><span data-icon="Plus"></span>Activité orale</button>
+              <button type="button" data-extra="writing"><span data-icon="Plus"></span>Trace écrite</button>
+              <button type="button" data-extra="timer"><span data-icon="Plus"></span>Travail autonome</button>
+            </div>
+          </div>
+          <p id="web-hint" hidden></p>
+          <p id="shared-hint" hidden></p>
+          <details id="notes-box">
+            <summary>Notes personnelles</summary>
+            <textarea id="notes" rows="4" maxlength="10000" aria-label="Notes personnelles" placeholder="Vos notes restent masquées pendant la projection."></textarea>
+          </details>
+        </section>
+      </div>
+      <div id="save-bar">
+        <span id="guidance" role="status"></span>
+        <div class="ls-row">
+          <button type="submit" id="save-print" data-route="print"><span data-icon="Printer"></span>Imprimer</button>
+          <button type="submit" id="save-run" data-route="run"><span data-icon="Play"></span>Faire classe</button>
+          <button type="submit" class="primary" id="save"><span data-icon="Check"></span>Enregistrer</button>
+        </div>
+      </div>
+    </fieldset>
+  </form>
+  <p class="sr-only" aria-live="polite" id="announce"></p>
+</main>
+<script src="curriculum-ui.js"></script>
+<script src="lesson.js"></script>
+</body>
+</html>

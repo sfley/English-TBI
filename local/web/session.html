@@ -1,1 +1,78 @@
-<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>English TBI · Ressources du thème</title><link rel="stylesheet" href="atelier.css"></head><body><header class="top"><div><span class="eyebrow">ENGLISH TBI · PRÉPARER UN THÈME</span><h1>Ressources du thème</h1><label>Thème<select id="theme"></select></label></div><nav><a class="button" href="/" id="back-theme">Images et sons des cartes</a> <a class="button" id="games">Jouer</a> <a class="button" id="print-link">Imprimer</a></nav></header><main class="lesson-layout theme-media"><section class="editor"><h2>Sélection rapide pour les jeux et l’impression</h2><p>Choisissez un nombre de cartes ou cochez les mots à travailler. Votre sélection sera commune aux sept jeux, aux flashcards et au loto.</p><div class="lesson-actions"><label>Nombre de cartes<input id="number" type="number" min="2" value="6"></label><button id="choose">Choisir ce nombre</button><button id="all">Toutes les cartes</button><button id="apply" class="primary">Utiliser cette sélection</button></div><p id="count"></p><div id="choices" class="choices"></div><p id="message" role="status"></p></section><section class="editor"><h2>Documents, sons, vidéos et liens</h2><p>Les ressources ajoutées ici seront disponibles dans vos séquences et séances.</p><div id="resources"></div><form id="resource-form"><label>Titre<input id="title" maxlength="120" required></label><label>Source / notes<textarea id="notes" maxlength="2000" rows="2"></textarea></label><label>Catégorie<select id="kind"><option value="song">Chanson ou audio</option><option value="video">Vidéo</option><option value="game">Jeu en ligne</option><option value="prep">Document PDF</option><option value="other">Autre ressource</option></select></label><label>Mode<select id="mode"><option value="link">Lien Internet</option><option value="file">Fichier sur cet ordinateur</option></select></label><label id="url-row">Adresse<input id="url" type="url" placeholder="https://…"></label><label id="file-row" hidden>Fichier (64 Mo maximum)<input id="file" type="file" accept=".mp3,.mp4,.webm,.ogg,.pdf"></label><button class="primary">Ajouter la ressource</button><p id="resource-status" role="status"></p></form><p class="hint">Les liens nécessitent Internet et s’ouvrent dans un nouvel onglet. Pour transférer aussi les fichiers locaux et les sélections, sauvegardez le dossier donnees_locales complet : le ZIP d’un thème contient uniquement ses cartes et ses sons.</p></section></main><script src="session.js"></script></body></html>
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ressources du thème · English TBI</title>
+  <link rel="stylesheet" href="/atelier.css">
+  <link rel="stylesheet" href="/themes.css">
+</head>
+<body class="theme-page">
+<main class="theme-wrap">
+  <header id="theme-head"><a class="th-back" href="/themes.html">← Mes thèmes</a></header>
+  <p id="message" role="status" aria-live="polite"></p>
+  <section id="quick" hidden>
+    <div class="th-line">
+      <h2>Sélection pour les jeux et l’impression</h2>
+      <a class="button" id="games" data-th-icon="Play">Jeu libre</a>
+    </div>
+    <div class="th-line th-toolbar">
+      <div class="th-actions">
+        <input aria-label="Nombre de cartes" id="number" type="number" min="2" value="6">
+        <button id="choose">Tirage au sort</button>
+        <button id="all">Toutes</button>
+        <button id="none">Aucune</button>
+      </div>
+      <div class="th-actions">
+        <span id="count"></span>
+        <button id="apply" class="primary" data-th-icon="Check">Utiliser cette sélection</button>
+      </div>
+    </div>
+    <div id="choices" class="choices"></div>
+  </section>
+  <section id="references" hidden>
+    <div class="th-line">
+      <h2>Préparations associées</h2>
+      <a class="button" id="sequence" data-th-icon="Plus">Nouvelle séquence</a>
+    </div>
+    <div id="linked"></div>
+  </section>
+  <section id="library" hidden>
+    <div class="th-line">
+      <h2 id="heading">Toutes les ressources</h2>
+      <div class="th-actions">
+        <button id="favorites" aria-pressed="false" data-th-icon="Star">Favoris</button>
+        <button class="primary" id="add" data-th-icon="Plus">Ajouter</button>
+      </div>
+    </div>
+    <div id="resources"></div>
+  </section>
+</main>
+<dialog id="resource-dialog" class="th-dialog" aria-labelledby="modal-title">
+  <form id="resource-form">
+    <div class="th-line">
+      <h2 id="modal-title">Ajouter une ressource</h2>
+      <button id="close" type="button" class="th-icon" aria-label="Fermer" data-th-icon="X"></button>
+    </div>
+    <label>Titre<input id="title" maxlength="120" required></label>
+    <div class="th-fields">
+      <label>Catégorie<select id="kind">
+        <option value="song">Chanson ou son</option>
+        <option value="video">Vidéo</option>
+        <option value="prep">Fiche ou document</option>
+        <option value="game">Jeu en ligne</option>
+        <option value="other">Autre lien</option>
+      </select></label>
+      <label id="mode-row">Source<select id="mode"><option value="link">Lien Internet</option><option value="file">Fichier local</option></select></label>
+    </div>
+    <label id="url-row">Adresse<input id="url" type="url" placeholder="https://…" required></label>
+    <label id="file-row" hidden>Fichier (64 Mo maximum)<input id="file" type="file" accept=".mp3,.mp4,.webm,.ogg,.pdf" required></label>
+    <label>Source ou notes facultatives<textarea id="notes" maxlength="2000" rows="2"></textarea></label>
+    <p id="resource-status" class="error" role="status"></p>
+    <div class="th-actions"><button class="primary" id="submit-resource">Enregistrer</button><button type="button" id="cancel">Annuler</button></div>
+  </form>
+</dialog>
+<script src="/themes.js"></script>
+<script src="/session.js"></script>
+</body>
+</html>
