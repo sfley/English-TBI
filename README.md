@@ -1,6 +1,6 @@
 # English TBI 2.5 pour Windows
 
-**[Télécharger le ZIP portable pour Windows 10 et 11 x64](https://github.com/sfley/English-TBI/releases/download/v2.5/English-TBI-2.5-Windows-x64.zip)**
+**[Télécharger le ZIP portable pour Windows 10 et 11 x64](https://raw.githubusercontent.com/sfley/English-TBI/english-tbi-2.5/English-TBI-2.5-Windows-x64.zip)**
 
 Choisissez **Extraire tout** dans un nouveau dossier et lancez **DEMARRER.bat**. Le ZIP portable inclut Python et les deux thèmes de démonstration du dépôt. Pour récupérer votre travail, ouvrez **Paramètres → Restaurer une sauvegarde** et choisissez votre sauvegarde 2.4 ou 2.5.
 
