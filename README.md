@@ -1,8 +1,14 @@
-# Version locale Windows
+# English TBI 2.5 pour Windows
 
-Commencez par [VERSION_LOCALE.md](VERSION_LOCALE.md), puis double-cliquez sur **DEMARRER.bat** dans le dossier extrait. Cette branche contient l’accueil des séquences et séances enregistrées, l’éditeur de thèmes, les sept activités et les impressions. La version locale 2.0 conserve une copie des cartes et sons dans chaque séance préparée.
+**[Télécharger le ZIP portable pour Windows 10 et 11 x64](https://github.com/sfley/English-TBI/releases/download/v2.5/English-TBI-2.5-Windows-x64.zip)**
 
----
+Choisissez **Extraire tout** dans un nouveau dossier et lancez **DEMARRER.bat**. Le ZIP portable inclut Python et les deux thèmes de démonstration du dépôt. Pour récupérer votre travail, ouvrez **Paramètres → Restaurer une sauvegarde** et choisissez votre sauvegarde 2.4 ou 2.5.
+
+[Guide de la version 2.5](VERSION_LOCALE.md)
+
+Les archives du code source nécessitent Python et Internet au premier lancement. Le moteur Windows est inclus uniquement dans le ZIP portable.
+
+
 
 # Anglais sur TBI
 
